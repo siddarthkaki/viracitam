@@ -1,0 +1,2142 @@
+/**
+ * Viracitam (विरचितम्) — Main Composition Studio Controller
+ * Supports both strict Chandas Prosody Mode and flexible Bhajan Tune Mode.
+ */
+
+import {
+  transliterate,
+  detectScript,
+  getPhoneticCandidates
+} from './translit.js';
+
+import {
+  CHANDAS_DB,
+  CHANDAS_CATEGORIES,
+  RASA_MOODS,
+  getChandasById,
+  buildCustomChandas,
+  verifyStanza,
+  detectChandas
+} from './chandas-db.js';
+
+import {
+  TALA_PRESETS,
+  BHAJAN_TUNES_DB,
+  getTalaById,
+  getBhajanTuneById,
+  buildCustomBhajanTune,
+  verifyBhajanStanza,
+  renderRefInScript
+} from './bhajan-db.js';
+
+import {
+  loadFullAmarakosha,
+  getAmarakoshaVargas,
+  getAmarakoshaStats,
+  searchAmarakosha
+} from './amarakosha-db.js';
+
+import { SAMPLE_COMPOSITIONS } from './sample-compositions.js';
+
+// ---------------------------------------------------------------------------
+// Constants & Storage Keys
+// ---------------------------------------------------------------------------
+const STORAGE_DRAFTS_KEY = 'viracitam.drafts.v1';
+const STORAGE_ACTIVE_KEY = 'viracitam.activeId.v1';
+
+const IAST_QUICK_CHARS = ['ā', 'ī', 'ū', 'ṛ', 'ṝ', 'ḷ', 'ṃ', 'ḥ', 'ṅ', 'ñ', 'ṭ', 'ḍ', 'ṇ', 'ś', 'ṣ'];
+const MARK_QUICK_CHARS = ['।', '॥', 'ऽ', 'ॐ', 'ं', 'ः', '्', 'ం', 'ః', '్'];
+
+const MODE_CONFIG = {
+  'en-deva':   { targetScript: 'devanagari', isPhonetic: true,  label: 'En → देवनागरी' },
+  'en-iast':   { targetScript: 'iast',       isPhonetic: true,  label: 'En → IAST' },
+  'en-telugu': { targetScript: 'telugu',     isPhonetic: true,  label: 'En → తెలుగు' },
+  'deva':      { targetScript: 'devanagari', isPhonetic: false, label: 'देवनागरी' },
+  'iast':      { targetScript: 'iast',       isPhonetic: false, label: 'IAST' },
+  'telugu':    { targetScript: 'telugu',     isPhonetic: false, label: 'తెలుగు' }
+};
+
+// ---------------------------------------------------------------------------
+// Application State
+// ---------------------------------------------------------------------------
+const state = {
+  inputMode: 'en-deva',
+  phoneticScheme: 'itrans',
+  allowPadanta: true,
+  editingBhajanRefs: false,
+  activePadaIndex: 0,
+  msPreviewScript: 'devanagari',
+  composition: null,
+  drafts: [],
+  lastVerification: null,
+  lastBhajanAnalysis: null,
+  saveTimer: null,
+  talaPlayer: {
+    running: false,
+    timerId: null,
+    audioCtx: null,
+    beatIndex: 0,
+    bpm: 96
+  }
+};
+
+// ---------------------------------------------------------------------------
+// DOM Helpers
+// ---------------------------------------------------------------------------
+const $ = (id) => document.getElementById(id);
+
+function uid(prefix = 'id') {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function showToast(msg, durationMs = 2600) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.add('hidden'), durationMs);
+}
+
+function formatPatternMarks(pat) {
+  return pat
+    .replace(/G/g, '—')
+    .replace(/L/g, '⏑')
+    .replace(/X/g, '◯');
+}
+
+// ---------------------------------------------------------------------------
+// Local Client-Side Transliteration Helper (100% Offline, Zero Latency)
+// ---------------------------------------------------------------------------
+function localTransliterate(text, source, target) {
+  if (!text || !text.trim()) return text;
+  return transliterate(text, source, target);
+}
+
+// ---------------------------------------------------------------------------
+// Web Audio Tāla Beat Pulse (Gentle Synthesized Percussion)
+// ---------------------------------------------------------------------------
+function playTalaClick(kind) {
+  try {
+    if (!state.talaPlayer.audioCtx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      state.talaPlayer.audioCtx = new AudioCtx();
+    }
+    const ctx = state.talaPlayer.audioCtx;
+    if (ctx.state === 'suspended') ctx.resume();
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    const freq = kind === 'sam' ? 660 : (kind === 'accent' ? 490 : 340);
+    const vol = kind === 'sam' ? 0.16 : (kind === 'accent' ? 0.11 : 0.06);
+
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    gain.gain.setValueAtTime(vol, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.09);
+  } catch (_) {
+    // AudioContext blocked or unsupported
+  }
+}
+
+function stopTalaPulse() {
+  state.talaPlayer.running = false;
+  clearInterval(state.talaPlayer.timerId);
+  state.talaPlayer.timerId = null;
+  state.talaPlayer.beatIndex = 0;
+  const btn = $('btn-tala-play');
+  if (btn) btn.textContent = '▶ Tāla Pulse';
+  document.querySelectorAll('.tala-beat-dot').forEach(d => d.classList.remove('now'));
+}
+
+function startTalaPulse() {
+  const st = getActiveStanza();
+  if (!st || st.mode !== 'bhajan') return;
+  const tala = getTalaById(st.bhajanTalaId || 'keherwa');
+  if (tala.beats <= 0) {
+    showToast('Select a metered Tāla (e.g. Keherwa or Ādi) to play a beat pulse.');
+    return;
+  }
+
+  stopTalaPulse();
+  state.talaPlayer.running = true;
+  $('btn-tala-play').textContent = '■ Stop Tāla';
+
+  const tick = () => {
+    const curTala = getTalaById(getActiveStanza()?.bhajanTalaId || 'keherwa');
+    if (!curTala.beats) { stopTalaPulse(); return; }
+    const b = state.talaPlayer.beatIndex % curTala.beats;
+    const kind = b === 0 ? 'sam' : (curTala.accents.includes(b) ? 'accent' : 'beat');
+    playTalaClick(kind);
+
+    document.querySelectorAll('.tala-beat-dot').forEach((dot, i) => {
+      dot.classList.toggle('now', i === b);
+    });
+    state.talaPlayer.beatIndex = (b + 1) % curTala.beats;
+  };
+
+  tick();
+  const intervalMs = Math.round(60000 / Math.max(40, state.talaPlayer.bpm));
+  state.talaPlayer.timerId = setInterval(tick, intervalMs);
+}
+
+function toggleTalaPulse() {
+  if (state.talaPlayer.running) stopTalaPulse();
+  else startTalaPulse();
+}
+
+// ---------------------------------------------------------------------------
+// Composition Data Model & Persistence (localStorage + File Save/Load)
+// ---------------------------------------------------------------------------
+function makeDefaultBhajanLines(tune) {
+  return (tune.lines || []).map(l => ({
+    section: l.section || 'Line',
+    ref: l.ref || '',
+    lyric: ''
+  }));
+}
+
+function normalizeStanza(s) {
+  const mode = s.mode === 'bhajan' ? 'bhajan' : 'chandas';
+  const tuneId = s.bhajanTuneId || 'acyutam-keshavam';
+  const customTune = s.customTune || null;
+  const tune = getBhajanTuneById(tuneId, customTune);
+
+  const bhajanLines = Array.isArray(s.bhajanLines) && s.bhajanLines.length > 0
+    ? s.bhajanLines.map((l, idx) => ({
+        section: typeof l.section === 'string' ? l.section : `Line ${idx + 1}`,
+        ref: typeof l.ref === 'string' ? l.ref : '',
+        lyric: typeof l.lyric === 'string' ? l.lyric : ''
+      }))
+    : makeDefaultBhajanLines(tune);
+
+  return {
+    id: s.id || uid('st'),
+    mode,
+    chandasId: s.chandasId || 'anustubh',
+    customChandas: s.customChandas || null,
+    padas: Array.isArray(s.padas)
+      ? [s.padas[0] || '', s.padas[1] || '', s.padas[2] || '', s.padas[3] || '']
+      : ['', '', '', ''],
+    bhajanTuneId: tuneId,
+    customTune,
+    bhajanTalaId: s.bhajanTalaId || tune.talaId || 'keherwa',
+    bhajanFlexMode: s.bhajanFlexMode === 'close' ? 'close' : 'singable',
+    bhajanLines,
+    meaning: typeof s.meaning === 'string' ? s.meaning : ''
+  };
+}
+
+function createBlankComposition({ mode = 'chandas', chandasId = 'anustubh', bhajanTuneId = 'acyutam-keshavam' } = {}) {
+  const tune = getBhajanTuneById(bhajanTuneId);
+  return {
+    id: uid('comp'),
+    version: 2,
+    title: mode === 'bhajan' ? 'Untitled Bhajan' : 'Untitled Composition',
+    author: '',
+    updatedAt: new Date().toISOString(),
+    activeStanzaIndex: 0,
+    stanzas: [
+      normalizeStanza({
+        id: uid('st'),
+        mode,
+        chandasId,
+        bhajanTuneId,
+        bhajanTalaId: tune.talaId,
+        bhajanLines: makeDefaultBhajanLines(tune),
+        padas: ['', '', '', ''],
+        meaning: ''
+      })
+    ]
+  };
+}
+
+function getActiveStanza() {
+  const comp = state.composition;
+  if (!comp || !comp.stanzas.length) return null;
+  if (comp.activeStanzaIndex >= comp.stanzas.length) comp.activeStanzaIndex = 0;
+  return comp.stanzas[comp.activeStanzaIndex];
+}
+
+function isBhajanMode(st = getActiveStanza()) {
+  return st?.mode === 'bhajan';
+}
+
+function getActiveChandas() {
+  const st = getActiveStanza();
+  if (!st) return CHANDAS_DB[0];
+  return getChandasById(st.chandasId, st.customChandas);
+}
+
+function getActiveTune() {
+  const st = getActiveStanza();
+  if (!st) return BHAJAN_TUNES_DB[0];
+  return getBhajanTuneById(st.bhajanTuneId, st.customTune);
+}
+
+function loadDraftsFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_DRAFTS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    state.drafts = Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    state.drafts = [];
+  }
+}
+
+function persistDraftsToStorage() {
+  try {
+    state.composition.updatedAt = new Date().toISOString();
+    const idx = state.drafts.findIndex(d => d.id === state.composition.id);
+    const snapshot = structuredClone(state.composition);
+    if (idx >= 0) state.drafts[idx] = snapshot;
+    else state.drafts.unshift(snapshot);
+    localStorage.setItem(STORAGE_DRAFTS_KEY, JSON.stringify(state.drafts));
+    localStorage.setItem(STORAGE_ACTIVE_KEY, state.composition.id);
+
+    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    $('autosave-status').textContent = `Auto-saved ${time}`;
+  } catch (err) {
+    console.warn('Auto-save failed:', err);
+  }
+}
+
+function scheduleAutoSave() {
+  $('autosave-status').textContent = 'Saving…';
+  clearTimeout(state.saveTimer);
+  state.saveTimer = setTimeout(persistDraftsToStorage, 450);
+}
+
+function saveCompositionToFile() {
+  persistDraftsToStorage();
+  const payload = {
+    app: 'Viracitam',
+    formatVersion: 2,
+    exportedAt: new Date().toISOString(),
+    composition: state.composition
+  };
+  const safeName = (state.composition.title || 'composition')
+    .replace(/[^\p{L}\p{M}\p{N}\-_ ]/gu, '')
+    .trim()
+    .replace(/\s+/g, '_')
+    .slice(0, 48) || 'viracitam_composition';
+
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${safeName}.viracitam.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  showToast(`Saved "${safeName}.viracitam.json"`);
+}
+
+function loadCompositionFromJsonObject(parsed) {
+  const comp = parsed?.composition || parsed;
+  if (!comp || !Array.isArray(comp.stanzas) || comp.stanzas.length === 0) {
+    throw new Error('File does not contain valid Viracitam composition stanzas.');
+  }
+
+  const normalized = {
+    id: comp.id || uid('comp'),
+    version: 2,
+    title: typeof comp.title === 'string' ? comp.title : 'Loaded Composition',
+    author: typeof comp.author === 'string' ? comp.author : '',
+    updatedAt: new Date().toISOString(),
+    activeStanzaIndex: Number.isInteger(comp.activeStanzaIndex) ? comp.activeStanzaIndex : 0,
+    stanzas: comp.stanzas.map(normalizeStanza)
+  };
+
+  setActiveComposition(normalized);
+  persistDraftsToStorage();
+  showToast(`Loaded "${normalized.title}" (${normalized.stanzas.length} section${normalized.stanzas.length === 1 ? '' : 's'})`);
+}
+
+function handleFileUpload(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      loadCompositionFromJsonObject(parsed);
+    } catch (err) {
+      showToast(`Could not open file: ${err.message}`, 4000);
+    }
+  };
+  reader.readAsText(file, 'utf-8');
+}
+
+function openSampleComposition(sample) {
+  const copy = {
+    id: uid('comp'),
+    version: 2,
+    title: sample.title,
+    author: sample.author || '',
+    updatedAt: new Date().toISOString(),
+    activeStanzaIndex: 0,
+    stanzas: sample.stanzas.map(s => normalizeStanza({ ...s, id: uid('st') }))
+  };
+
+  if (sample.script === 'iast') setInputMode('en-iast');
+  else if (sample.script === 'telugu') setInputMode('en-telugu');
+  else setInputMode('en-deva');
+
+  setActiveComposition(copy);
+  persistDraftsToStorage();
+  closeModal('library-modal');
+  if (copy.stanzas[0]?.mode === 'bhajan') {
+    switchSidebarTab('tunes');
+  }
+  showToast(`Opened sample: ${sample.title}`);
+}
+
+function setActiveComposition(comp) {
+  stopTalaPulse();
+  state.composition = comp;
+  state.composition.stanzas = comp.stanzas.map(normalizeStanza);
+  state.activePadaIndex = 0;
+  state.editingBhajanRefs = false;
+  $('comp-title').value = comp.title || '';
+  $('comp-author').value = comp.author || '';
+  renderStanzaTabs();
+  buildLineEditors();
+  renderAllForActiveStanza();
+  renderChandasList();
+  renderTunesList();
+}
+
+function setStanzaCompositionMode(mode) {
+  const st = getActiveStanza();
+  if (!st || st.mode === mode) return;
+  if (mode !== 'bhajan') stopTalaPulse();
+  st.mode = mode;
+  state.activePadaIndex = 0;
+  state.editingBhajanRefs = false;
+
+  if (mode === 'bhajan') {
+    switchSidebarTab('tunes');
+    showToast(`Switched to Bhajan Tune Mode (${getActiveTune().name})`);
+  } else {
+    switchSidebarTab('chandas');
+    showToast(`Switched to Chandas Mode (${getActiveChandas().name})`);
+  }
+
+  renderStanzaTabs();
+  buildLineEditors();
+  renderAllForActiveStanza();
+  renderChandasList();
+  renderTunesList();
+  scheduleAutoSave();
+}
+
+// ---------------------------------------------------------------------------
+// Input Mode & Live Phonetic Typing
+// ---------------------------------------------------------------------------
+function getCurrentTargetScript() {
+  return MODE_CONFIG[state.inputMode]?.targetScript || 'devanagari';
+}
+
+function isPhoneticMode() {
+  return Boolean(MODE_CONFIG[state.inputMode]?.isPhonetic);
+}
+
+function setInputMode(mode) {
+  if (!MODE_CONFIG[mode]) return;
+  state.inputMode = mode;
+
+  document.querySelectorAll('.mode-pill').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.mode === mode);
+  });
+
+  const phonetic = isPhoneticMode();
+  $('phonetic-scheme').classList.toggle('hidden', !phonetic);
+  $('phonetic-bar').classList.toggle('hidden', !phonetic);
+
+  if (mode === 'iast') {
+    $('quick-chars-bar').classList.remove('hidden');
+  }
+
+  const target = getCurrentTargetScript();
+  document.querySelectorAll('.pada-input').forEach(inp => {
+    inp.classList.remove('script-devanagari', 'script-iast', 'script-telugu');
+    inp.classList.add(`script-${target}`);
+  });
+
+  if (isBhajanMode()) {
+    // Re-render reference tune strips in the newly selected target script
+    buildLineEditors();
+    renderAllForActiveStanza();
+  }
+
+  renderAmarakoshaResults();
+  updatePhoneticBarFromActiveInput();
+}
+
+function getAsciiTokenAtCaret(inputEl) {
+  const pos = inputEl.selectionStart ?? inputEl.value.length;
+  const before = inputEl.value.slice(0, pos);
+  const m = before.match(/([A-Za-z~^'.|]+)$/);
+  if (!m) return null;
+  return {
+    token: m[1],
+    start: pos - m[1].length,
+    end: pos
+  };
+}
+
+function updatePhoneticBarFromActiveInput() {
+  const preview = $('phonetic-preview');
+  if (!isPhoneticMode()) return;
+  const activeInput = document.querySelector(`.pada-input[data-pada="${state.activePadaIndex}"]`);
+  if (!activeInput) return;
+
+  const found = getAsciiTokenAtCaret(activeInput);
+  if (!found || !/[A-Za-z|']/.test(found.token)) {
+    preview.innerHTML = 'Type English phonetics (e.g. <code>shloka</code>, <code>kRShNa</code>, <code>dharmaH</code>) — press <kbd>Space</kbd> or <kbd>Enter</kbd> to convert';
+    return;
+  }
+
+  const target = getCurrentTargetScript();
+  const candidates = getPhoneticCandidates(found.token, target, state.phoneticScheme);
+  preview.innerHTML = `<span class="mono">${escapeHtml(found.token)}</span> → ` +
+    candidates.map((c, idx) =>
+      `<button type="button" class="phonetic-chip" data-cand-idx="${idx}" data-cand-text="${escapeHtml(c.text)}">
+         ${escapeHtml(c.text)} <small>${c.label}</small>
+       </button>`
+    ).join('');
+
+  preview.querySelectorAll('.phonetic-chip').forEach(chip => {
+    chip.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      commitPhoneticToken(activeInput, chip.dataset.candText, ' ');
+    });
+  });
+}
+
+function setLineTextOnStanza(st, lineIdx, value) {
+  if (st.mode === 'bhajan') {
+    if (st.bhajanLines[lineIdx]) st.bhajanLines[lineIdx].lyric = value;
+  } else {
+    st.padas[lineIdx] = value;
+  }
+}
+
+function getStanzaLinesArray(st) {
+  if (st.mode === 'bhajan') {
+    return st.bhajanLines.map(l => l.lyric || '');
+  }
+  return st.padas;
+}
+
+function commitPhoneticToken(inputEl, replacementText, suffix = '') {
+  const found = getAsciiTokenAtCaret(inputEl);
+  if (!found) return false;
+  const val = inputEl.value;
+  const nextVal = val.slice(0, found.start) + replacementText + suffix + val.slice(found.end);
+  const nextCaret = found.start + replacementText.length + suffix.length;
+
+  inputEl.value = nextVal;
+  inputEl.setSelectionRange(nextCaret, nextCaret);
+
+  const pIdx = Number(inputEl.dataset.pada);
+  const st = getActiveStanza();
+  if (st) {
+    setLineTextOnStanza(st, pIdx, nextVal);
+    onLineTextChanged(pIdx);
+  }
+  updatePhoneticBarFromActiveInput();
+  return true;
+}
+
+function insertTextIntoActivePada(textToInsert) {
+  const inputEl = document.querySelector(`.pada-input[data-pada="${state.activePadaIndex}"]`);
+  if (!inputEl) return;
+  inputEl.focus();
+
+  const start = inputEl.selectionStart ?? inputEl.value.length;
+  const end = inputEl.selectionEnd ?? inputEl.value.length;
+  const val = inputEl.value;
+
+  const needsLeadingSpace =
+    textToInsert.length > 1 &&
+    start > 0 &&
+    !/\s/.test(val[start - 1]);
+  const insertStr = (needsLeadingSpace ? ' ' : '') + textToInsert;
+
+  const nextVal = val.slice(0, start) + insertStr + val.slice(end);
+  const nextPos = start + insertStr.length;
+
+  inputEl.value = nextVal;
+  inputEl.setSelectionRange(nextPos, nextPos);
+
+  const st = getActiveStanza();
+  if (st) {
+    setLineTextOnStanza(st, state.activePadaIndex, nextVal);
+    onLineTextChanged(state.activePadaIndex);
+  }
+}
+
+function convertActiveStanzaToTargetScript() {
+  const st = getActiveStanza();
+  if (!st) return;
+  const target = getCurrentTargetScript();
+  const scheme = state.phoneticScheme === 'hk' ? 'hk' : 'itrans';
+
+  const currentLines = getStanzaLinesArray(st);
+  const converted = currentLines.map((line) => {
+    if (!line.trim()) return line;
+    const detected = detectScript(line);
+    const src = detected === 'phonetic' ? scheme : detected;
+    return localTransliterate(line, src, target);
+  });
+
+  if (st.mode === 'bhajan') {
+    converted.forEach((txt, i) => {
+      if (st.bhajanLines[i]) st.bhajanLines[i].lyric = txt;
+    });
+  } else {
+    st.padas = converted;
+  }
+
+  document.querySelectorAll('.pada-input').forEach((inp, idx) => {
+    inp.value = converted[idx] || '';
+  });
+  renderAllForActiveStanza();
+  scheduleAutoSave();
+  showToast(`Converted stanza to ${target.toUpperCase()}`);
+}
+
+// ---------------------------------------------------------------------------
+// Chandas Banner & Master Template Rendering
+// ---------------------------------------------------------------------------
+function renderMasterTemplateRow(label, pattern, yati = []) {
+  if (!pattern) return '';
+  const yatiSet = new Set(yati);
+  let html = `<div class="template-row">`;
+  if (label) html += `<span class="template-row-label">${escapeHtml(label)}</span>`;
+
+  const isAnustubh = pattern.includes('XXXX');
+  let i = 0;
+  while (i < pattern.length) {
+    if (!isAnustubh && i + 3 <= pattern.length && !pattern.slice(i, i + 3).includes('X')) {
+      const tri = pattern.slice(i, i + 3);
+      const ganaNames = { LGG: 'य', GGG: 'म', GGL: 'त', GLG: 'र', LGL: 'ज', GLL: 'भ', LLL: 'न', LLG: 'स' };
+      html += `<span class="tpl-gana-group"><span class="tpl-gana-tag">${ganaNames[tri] || ''}</span>`;
+      for (let k = 0; k < 3; k++) {
+        const ch = pattern[i + k];
+        html += `<span class="tpl-mark ${ch}" title="Syllable ${i + k + 1}: ${ch === 'G' ? 'Guru' : 'Laghu'}">${ch === 'G' ? '—' : '⏑'}</span>`;
+        if (yatiSet.has(i + k + 1)) {
+          html += `</span><span class="tpl-yati" title="Yati (caesura) after syllable ${i + k + 1}">| यति</span>`;
+          if (k < 2) html += `<span class="tpl-gana-group">`;
+        }
+      }
+      if (!yatiSet.has(i + 3)) html += `</span>`;
+      i += 3;
+    } else {
+      const ch = pattern[i];
+      const sym = ch === 'G' ? '—' : (ch === 'L' ? '⏑' : '◯');
+      const tip = ch === 'G' ? 'Guru (—)' : (ch === 'L' ? 'Laghu (⏑)' : 'Flexible (Guru or Laghu)');
+      html += `<span class="tpl-mark ${ch}" title="Syllable ${i + 1}: ${tip}">${sym}</span>`;
+      if (yatiSet.has(i + 1)) {
+        html += `<span class="tpl-yati" title="Yati (caesura) after syllable ${i + 1}">| यति</span>`;
+      }
+      i++;
+    }
+  }
+  html += `</div>`;
+  return html;
+}
+
+function renderChandasBanner(verification) {
+  const chandas = getActiveChandas();
+  $('active-chandas-name').textContent = chandas.name;
+  $('active-chandas-scripts').textContent = `${chandas.deva}  •  ${chandas.telugu}`;
+
+  const yatiText = chandas.yati && chandas.yati.length
+    ? ` • Yati (caesura): ${chandas.yati.join(', ')}`
+    : '';
+  $('active-chandas-meta').textContent =
+    `${chandas.syllablesPerPada} ${chandas.type === 'matravrtta' ? '' : 'syllables/pāda'} • Gaṇas: ${chandas.ganaFormula}${yatiText}`;
+
+  $('active-chandas-laksana').textContent = chandas.laksana || '';
+
+  const tplEl = $('master-template');
+  if (chandas.type === 'matravrtta') {
+    tplEl.innerHTML = `<div class="template-row">
+      <span class="template-row-label">Mātrās:</span>
+      ${chandas.targetMatras.map((m, idx) =>
+        `<span class="tpl-gana-group">Pāda ${idx + 1}: <strong>${m}</strong> mātrās</span>`
+      ).join('')}
+      <span style="font-size:11.5px;color:var(--ink-muted);margin-left:6px;">(Laghu ⏑ = 1, Guru — = 2; odd 4-mātrā gaṇas avoid ⏑—⏑)</span>
+    </div>`;
+  } else if (chandas.type === 'anustubh' || chandas.type === 'ardhasama') {
+    const yOdd = chandas.yatiPerPada ? chandas.yatiPerPada[0] : chandas.yati;
+    const yEven = chandas.yatiPerPada ? chandas.yatiPerPada[1] : chandas.yati;
+    tplEl.innerHTML =
+      renderMasterTemplateRow('Pāda 1 & 3:', chandas.patterns[0], yOdd) +
+      renderMasterTemplateRow('Pāda 2 & 4:', chandas.patterns[1], yEven);
+  } else {
+    tplEl.innerHTML = renderMasterTemplateRow('Template:', chandas.patterns[0], chandas.yati);
+  }
+
+  const badge = $('stanza-overall-badge');
+  badge.className = 'status-badge';
+  if (!verification || verification.overallStatus === 'empty') {
+    badge.classList.add('badge-neutral');
+    badge.textContent = 'Ready to compose';
+  } else if (verification.overallStatus === 'valid') {
+    badge.classList.add('badge-valid');
+    badge.textContent = `✓ Chandas Met (${verification.validCount}/${verification.totalPadas} pādas)`;
+  } else if (verification.overallStatus === 'invalid') {
+    badge.classList.add('badge-invalid');
+    badge.textContent = `✕ Meter Mismatch (${verification.validCount}/${verification.totalPadas} valid)`;
+  } else {
+    badge.classList.add('badge-progress');
+    badge.textContent = `In Progress (${verification.validCount}/${verification.totalPadas} complete)`;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Bhajan Tune Banner & Tāla Beat Display
+// ---------------------------------------------------------------------------
+function renderBhajanBanner(analysis) {
+  const st = getActiveStanza();
+  const tune = getActiveTune();
+  const tala = getTalaById(st.bhajanTalaId || tune.talaId);
+
+  $('active-tune-name').textContent = tune.name;
+  $('active-tune-scripts').textContent = tune.deva && tune.deva !== tune.name
+    ? `${tune.deva}${tune.telugu ? '  •  ' + tune.telugu : ''}`
+    : '';
+
+  const ragaPart = tune.raga ? `Rāga: ${tune.raga} • ` : '';
+  $('active-tune-meta').textContent = `${ragaPart}${tala.name} • ${st.bhajanLines.length} lines • Flexible singability guide`;
+
+  $('bhajan-tala-select').value = tala.id;
+  $('bhajan-flex-select').value = st.bhajanFlexMode || 'singable';
+  $('btn-toggle-ref-edit').textContent = state.editingBhajanRefs ? '✓ Done Editing Ref' : '✎ Edit Ref Tune';
+
+  // Tāla beat dots
+  const beatsEl = $('tala-beats-display');
+  if (tala.beats > 0) {
+    beatsEl.innerHTML = Array.from({ length: tala.beats }, (_, i) => {
+      const cls = i === 0 ? 'sam' : (tala.accents.includes(i) ? 'accent' : '');
+      return `<span class="tala-beat-dot ${cls}">${i + 1}</span>`;
+    }).join('');
+  } else {
+    beatsEl.innerHTML = `<span style="font-size:12px;color:var(--ink-muted);">Free / unmetered cadence</span>`;
+  }
+  $('tala-pattern-text').textContent = tala.pattern;
+
+  const badge = $('bhajan-overall-badge');
+  badge.className = 'status-badge';
+  if (!analysis || analysis.overallStatus === 'empty') {
+    badge.classList.add('badge-neutral');
+    badge.textContent = 'Ready to compose';
+  } else if (analysis.overallStatus === 'valid') {
+    badge.classList.add('badge-valid');
+    badge.textContent = `♪ Tune Fits (${analysis.avgFit}% singability)`;
+  } else if (analysis.overallStatus === 'invalid') {
+    badge.classList.add('badge-progress');
+    badge.textContent = `~ Rhythm Drift (${analysis.avgFit}% fit)`;
+  } else {
+    badge.classList.add('badge-singable');
+    badge.textContent = `In Progress (${analysis.goodCount}/${analysis.totalLines} lines)`;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Stanza Tabs & Line Editors (Chandas 4-Pāda OR Bhajan Multi-Line)
+// ---------------------------------------------------------------------------
+function renderStanzaTabs() {
+  const comp = state.composition;
+  const container = $('stanza-tabs');
+  container.innerHTML = comp.stanzas.map((st, idx) => {
+    let status = 'empty';
+    let label = `Śloka ${idx + 1}`;
+    if (st.mode === 'bhajan') {
+      const an = verifyBhajanStanza(st.bhajanLines, { flexMode: st.bhajanFlexMode });
+      status = an.overallStatus;
+      label = `♪ Bhajan ${idx + 1}`;
+    } else {
+      const ch = getChandasById(st.chandasId, st.customChandas);
+      const v = verifyStanza(st.padas, ch, { allowPadanta: state.allowPadanta });
+      status = v.overallStatus;
+    }
+    const active = idx === comp.activeStanzaIndex ? 'active' : '';
+    return `<button class="stanza-tab ${active}" data-stanza-idx="${idx}" role="tab">
+      <span class="stanza-dot ${status}"></span>
+      ${label}
+    </button>`;
+  }).join('');
+
+  container.querySelectorAll('.stanza-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      stopTalaPulse();
+      comp.activeStanzaIndex = Number(btn.dataset.stanzaIdx);
+      state.activePadaIndex = 0;
+      state.editingBhajanRefs = false;
+      renderStanzaTabs();
+      buildLineEditors();
+      renderAllForActiveStanza();
+      renderChandasList();
+      renderTunesList();
+    });
+  });
+
+  $('btn-del-stanza').disabled = comp.stanzas.length <= 1;
+}
+
+function wireLyricInputEvents(container) {
+  container.querySelectorAll('.pada-input').forEach(inp => {
+    const idx = Number(inp.dataset.pada);
+
+    inp.addEventListener('focus', () => {
+      state.activePadaIndex = idx;
+      document.querySelectorAll('.pada-card').forEach(c => {
+        c.classList.toggle('active-pada', Number(c.dataset.padaCard) === idx);
+      });
+      updatePhoneticBarFromActiveInput();
+    });
+
+    inp.addEventListener('keyup', () => updatePhoneticBarFromActiveInput());
+    inp.addEventListener('click', () => updatePhoneticBarFromActiveInput());
+
+    inp.addEventListener('keydown', (e) => {
+      if (isPhoneticMode() && (e.key === ' ' || e.key === 'Enter' || e.key === 'Tab')) {
+        const found = getAsciiTokenAtCaret(inp);
+        if (found && /[A-Za-z|']/.test(found.token)) {
+          const cands = getPhoneticCandidates(found.token, getCurrentTargetScript(), state.phoneticScheme);
+          if (cands.length > 0) {
+            if (e.key === ' ') {
+              commitPhoneticToken(inp, cands[0].text, '');
+              return;
+            }
+            e.preventDefault();
+            commitPhoneticToken(inp, cands[0].text, '');
+            return;
+          }
+        }
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const nextInp = document.querySelector(`.pada-input[data-pada="${idx + 1}"]`);
+        if (nextInp) nextInp.focus();
+      }
+    });
+
+    inp.addEventListener('input', () => {
+      const current = getActiveStanza();
+      if (!current) return;
+      setLineTextOnStanza(current, idx, inp.value);
+      onLineTextChanged(idx);
+    });
+  });
+
+  container.querySelectorAll('.pada-fit-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.fitPada);
+      state.activePadaIndex = idx;
+      fitAmarakoshaToPada(idx);
+    });
+  });
+}
+
+function buildLineEditors() {
+  const st = getActiveStanza();
+  const target = getCurrentTargetScript();
+  const container = $('padas-container');
+
+  // Toggle banners & mode switch UI
+  const bhajan = isBhajanMode(st);
+  $('chandas-banner').classList.toggle('hidden', bhajan);
+  $('bhajan-banner').classList.toggle('hidden', !bhajan);
+  $('btn-mode-chandas').classList.toggle('active', !bhajan);
+  $('btn-mode-bhajan').classList.toggle('active', bhajan);
+
+  if (!bhajan) {
+    // CHANDAS 4-PĀDA MODE
+    container.innerHTML = [0, 1, 2, 3].map(idx => `
+      <div class="pada-card ${idx === state.activePadaIndex ? 'active-pada' : ''}" data-pada-card="${idx}">
+        <div class="pada-header">
+          <div class="pada-label">
+            <span>Pāda ${idx + 1}</span>
+            <span id="pada-badge-${idx}" class="status-badge badge-neutral">0</span>
+          </div>
+          <div class="pada-stats">
+            <span id="pada-ganas-${idx}" class="mono" style="color:var(--ink-muted);font-size:11.5px;"></span>
+            <button type="button" class="btn-link pada-fit-btn" data-fit-pada="${idx}" title="Find Amarakośa synonyms fitting remaining slots">
+              Find Synonyms →
+            </button>
+          </div>
+        </div>
+        <input
+          type="text"
+          class="pada-input script-${target}"
+          data-pada="${idx}"
+          value="${escapeHtml(st.padas[idx] || '')}"
+          placeholder="Compose pāda ${idx + 1} here…"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <div id="pada-grid-${idx}" class="syllable-grid"></div>
+        <div id="pada-notes-${idx}" class="pada-notes"></div>
+      </div>
+    `).join('');
+  } else {
+    // BHAJAN TUNE MULTI-LINE MODE
+    container.innerHTML = st.bhajanLines.map((item, idx) => {
+      const renderedRef = item.ref ? renderRefInScript(item.ref, target) : '';
+      const refHtml = state.editingBhajanRefs
+        ? `<div class="bhajan-ref-strip">
+             <span class="bhajan-ref-label">Ref Tune:</span>
+             <input type="text" class="bhajan-ref-input" data-ref-idx="${idx}" value="${escapeHtml(item.ref)}" placeholder="Paste original bhajan line for tune rhythm…" />
+             <span id="bhajan-ref-meta-${idx}" class="bhajan-ref-meta"></span>
+           </div>`
+        : (item.ref
+            ? `<div class="bhajan-ref-strip">
+                 <span class="bhajan-ref-label">Tune Ref:</span>
+                 <span class="bhajan-ref-text script-${target}">${escapeHtml(renderedRef)}</span>
+                 <span id="bhajan-ref-meta-${idx}" class="bhajan-ref-meta"></span>
+               </div>`
+            : `<div class="bhajan-ref-strip">
+                 <span class="bhajan-ref-label">Free Line:</span>
+                 <span class="bhajan-ref-text" style="color:var(--ink-muted);font-family:var(--font-ui);font-size:12px;">No reference lyric set — click "Edit Ref Tune" to add one, or compose freely.</span>
+                 <span id="bhajan-ref-meta-${idx}" class="bhajan-ref-meta"></span>
+               </div>`);
+
+      return `
+        <div class="pada-card ${idx === state.activePadaIndex ? 'active-pada' : ''}" data-pada-card="${idx}">
+          <div class="pada-header">
+            <div class="pada-label">
+              <input type="text" class="bhajan-section-input" data-sec-idx="${idx}" value="${escapeHtml(item.section || `Line ${idx + 1}`)}" aria-label="Section label" />
+              <span id="pada-badge-${idx}" class="status-badge badge-neutral">0</span>
+            </div>
+            <div class="pada-stats">
+              <span id="pada-ganas-${idx}" class="mono" style="color:var(--ink-muted);font-size:11.5px;"></span>
+              <button type="button" class="btn-link pada-fit-btn" data-fit-pada="${idx}" title="Find Amarakośa synonyms fitting remaining tune slots">
+                Find Synonyms →
+              </button>
+              ${st.bhajanLines.length > 1
+                ? `<button type="button" class="btn-link danger-text" data-del-bhajan-line="${idx}" title="Remove line">✕</button>`
+                : ''}
+            </div>
+          </div>
+          ${refHtml}
+          <input
+            type="text"
+            class="pada-input script-${target}"
+            data-pada="${idx}"
+            value="${escapeHtml(item.lyric || '')}"
+            placeholder="Write your new lyrics for ${escapeHtml(item.section || `Line ${idx + 1}`)}…"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <div id="pada-grid-${idx}" class="syllable-grid"></div>
+          <div id="pada-notes-${idx}" class="pada-notes"></div>
+        </div>
+      `;
+    }).join('');
+
+    // Wire Bhajan-specific section/ref/delete controls
+    container.querySelectorAll('.bhajan-section-input').forEach(inp => {
+      inp.addEventListener('input', () => {
+        const i = Number(inp.dataset.secIdx);
+        if (st.bhajanLines[i]) {
+          st.bhajanLines[i].section = inp.value;
+          scheduleAutoSave();
+          scheduleMultiScriptPreview();
+        }
+      });
+    });
+
+    container.querySelectorAll('.bhajan-ref-input').forEach(inp => {
+      inp.addEventListener('input', () => {
+        const i = Number(inp.dataset.refIdx);
+        if (st.bhajanLines[i]) {
+          st.bhajanLines[i].ref = inp.value;
+          renderAllForActiveStanza();
+          scheduleAutoSave();
+        }
+      });
+    });
+
+    container.querySelectorAll('[data-del-bhajan-line]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const i = Number(btn.dataset.delBhajanLine);
+        if (st.bhajanLines.length <= 1) return;
+        st.bhajanLines.splice(i, 1);
+        state.activePadaIndex = Math.max(0, Math.min(state.activePadaIndex, st.bhajanLines.length - 1));
+        buildLineEditors();
+        renderAllForActiveStanza();
+        scheduleAutoSave();
+      });
+    });
+  }
+
+  wireLyricInputEvents(container);
+  $('stanza-meaning').value = st.meaning || '';
+}
+
+function renderPadaScansion(padaResult, chandas) {
+  const idx = padaResult.padaIndex;
+  const badgeEl = $(`pada-badge-${idx}`);
+  const ganasEl = $(`pada-ganas-${idx}`);
+  const gridEl = $(`pada-grid-${idx}`);
+  const notesEl = $(`pada-notes-${idx}`);
+  if (!badgeEl || !gridEl) return;
+
+  badgeEl.className = 'status-badge';
+  if (chandas.type === 'matravrtta') {
+    const label = `${padaResult.actualMatras}/${padaResult.targetMatras} mātrās`;
+    if (padaResult.isEmpty) { badgeEl.classList.add('badge-neutral'); badgeEl.textContent = label; }
+    else if (padaResult.isValid) { badgeEl.classList.add('badge-valid'); badgeEl.textContent = `✓ ${label}`; }
+    else if (padaResult.hasErrors) { badgeEl.classList.add('badge-invalid'); badgeEl.textContent = `✕ ${label}`; }
+    else { badgeEl.classList.add('badge-progress'); badgeEl.textContent = label; }
+  } else {
+    const curLen = padaResult.scanned.syllables.length;
+    const reqLen = padaResult.expectedPattern.length;
+    const extraLabel = padaResult.vipulaName ? ` • ${padaResult.vipulaName}` : '';
+    if (padaResult.isEmpty) {
+      badgeEl.classList.add('badge-neutral');
+      badgeEl.textContent = `0/${reqLen} akṣaras`;
+    } else if (padaResult.isValid) {
+      badgeEl.classList.add('badge-valid');
+      badgeEl.textContent = `✓ ${curLen}/${reqLen}${extraLabel}`;
+    } else if (padaResult.hasErrors) {
+      badgeEl.classList.add('badge-invalid');
+      badgeEl.textContent = `✕ ${curLen}/${reqLen} mismatch`;
+    } else {
+      badgeEl.classList.add('badge-progress');
+      badgeEl.textContent = `${curLen}/${reqLen} akṣaras`;
+    }
+  }
+
+  ganasEl.textContent = padaResult.scanned.ganas.length
+    ? `Gaṇas: ${padaResult.scanned.ganas.map(g => g.name).join(' ')} (${padaResult.scanned.matras}m)`
+    : '';
+
+  const yatiSet = new Set(padaResult.yati || []);
+  const scriptCls = `script-${padaResult.scanned.script || 'devanagari'}`;
+  let gridHtml = '';
+
+  for (const slot of padaResult.slots) {
+    const syl = slot.syllable;
+    const wordGap = syl && syl.wordStart ? 'word-gap' : '';
+    const tooltip = slot.note
+      || (syl ? `Syllable ${slot.index + 1}: ${syl.devanagari} (${syl.iast}) — ${syl.weight === 'G' ? 'Guru' : 'Laghu'}: ${syl.reason}` : `Slot ${slot.index + 1}: expected ${slot.expected === 'G' ? 'Guru (—)' : slot.expected === 'L' ? 'Laghu (⏑)' : 'Flexible (◯)'}`);
+
+    let weightHtml = '';
+    if (syl) {
+      const actSym = syl.weight === 'G' ? '—' : '⏑';
+      weightHtml = `<span class="act-${syl.weight}">${actSym}</span>`;
+      if (slot.status === 'mismatch' && slot.expected) {
+        const expSym = slot.expected === 'G' ? '—' : '⏑';
+        weightHtml += `<span class="exp-hint">≠${expSym}</span>`;
+      } else if (slot.status === 'extra') {
+        weightHtml += `<span class="exp-hint">+</span>`;
+      }
+    } else if (slot.expected) {
+      const expSym = slot.expected === 'G' ? '—' : (slot.expected === 'L' ? '⏑' : '◯');
+      weightHtml = `<span style="color:var(--ink-muted)">${expSym}</span>`;
+    }
+
+    gridHtml += `<div class="syl-cell status-${slot.status} ${wordGap}" title="${escapeHtml(tooltip)}">
+      <span class="syl-idx">${slot.index + 1}</span>
+      <span class="syl-text ${scriptCls}">${syl ? escapeHtml(syl.text) : '·'}</span>
+      <span class="syl-weight">${weightHtml}</span>
+    </div>`;
+
+    if (yatiSet.has(slot.index + 1)) {
+      gridHtml += `<div class="yati-sep" title="Yati (caesura) after syllable ${slot.index + 1}">यति</div>`;
+    }
+  }
+  gridEl.innerHTML = gridHtml;
+
+  if (padaResult.notes && padaResult.notes.length > 0) {
+    notesEl.innerHTML = padaResult.notes.map(n => {
+      const isInfo = n.startsWith('Valid ') || n.startsWith('Need ') || n.startsWith('Yati advisory');
+      return `<div class="pada-note-item ${isInfo ? 'info' : ''}">${escapeHtml(n)}</div>`;
+    }).join('');
+  } else {
+    notesEl.innerHTML = '';
+  }
+}
+
+function renderBhajanLineAnalysis(lineRes) {
+  const idx = lineRes.lineIndex;
+  const badgeEl = $(`pada-badge-${idx}`);
+  const ganasEl = $(`pada-ganas-${idx}`);
+  const refMetaEl = $(`bhajan-ref-meta-${idx}`);
+  const gridEl = $(`pada-grid-${idx}`);
+  const notesEl = $(`pada-notes-${idx}`);
+  if (!badgeEl || !gridEl) return;
+
+  if (refMetaEl) {
+    refMetaEl.textContent = lineRes.hasRef
+      ? `${lineRes.refScanned.syllables.length} syl • ${lineRes.refMatras} mātrās`
+      : '';
+  }
+
+  badgeEl.className = 'status-badge';
+  if (lineRes.status === 'empty') {
+    badgeEl.classList.add('badge-neutral');
+    badgeEl.textContent = lineRes.hasRef ? `0/${lineRes.refMatras} mātrās` : 'Empty';
+  } else if (lineRes.status === 'free') {
+    badgeEl.classList.add('badge-singable');
+    badgeEl.textContent = `${lineRes.userScanned.syllables.length} syl • ${lineRes.userMatras}m`;
+  } else if (lineRes.status === 'valid') {
+    badgeEl.classList.add('badge-valid');
+    badgeEl.textContent = `♪ ${lineRes.userMatras}/${lineRes.refMatras}m • ${lineRes.fitScore}% fit`;
+  } else if (lineRes.status === 'singable') {
+    badgeEl.classList.add('badge-singable');
+    badgeEl.textContent = `~ ${lineRes.userMatras}/${lineRes.refMatras}m • Singable (${lineRes.fitScore}%)`;
+  } else if (lineRes.status === 'in_progress') {
+    badgeEl.classList.add('badge-progress');
+    badgeEl.textContent = `${lineRes.userMatras}/${lineRes.refMatras} mātrās`;
+  } else {
+    badgeEl.classList.add('badge-invalid');
+    badgeEl.textContent = `△ ${lineRes.userMatras}/${lineRes.refMatras}m (${lineRes.fitScore}% fit)`;
+  }
+
+  ganasEl.textContent = lineRes.hasRef
+    ? `${lineRes.userScanned.syllables.length}/${lineRes.refScanned.syllables.length} syl`
+    : `${lineRes.userMatras} mātrās`;
+
+  const target = getCurrentTargetScript();
+  const refScriptCls = `script-${target}`;
+  const userScriptCls = `script-${lineRes.userScanned.script || target}`;
+
+  let gridHtml = '';
+  for (const slot of lineRes.slots) {
+    const r = slot.refSyl;
+    const u = slot.userSyl;
+    const wordGap = (u && u.wordStart) || (!u && r && r.wordStart) ? 'word-gap' : '';
+    const refTextCell = r ? (target === 'telugu' ? r.telugu : (target === 'iast' ? r.iast : r.devanagari)) : '·';
+
+    let weightHtml = '';
+    if (u) {
+      const uSym = u.weight === 'G' ? '—' : '⏑';
+      weightHtml = `<span class="act-${u.weight}">${uSym}</span>`;
+      if (r && r.weight !== u.weight) {
+        const rSym = r.weight === 'G' ? '—' : '⏑';
+        const tagColor = slot.status === 'alt' ? 'var(--alt)' : 'var(--warn)';
+        weightHtml += `<span style="font-size:10px;color:${tagColor}">/${rSym}</span>`;
+      }
+    } else if (r) {
+      const rSym = r.weight === 'G' ? '—' : '⏑';
+      weightHtml = `<span style="color:var(--ink-muted)">${rSym}</span>`;
+    }
+
+    gridHtml += `<div class="syl-cell status-${slot.status} ${wordGap}" title="${escapeHtml(slot.note)}">
+      ${lineRes.hasRef ? `<span class="syl-ref-top ${refScriptCls}">${escapeHtml(refTextCell)}</span>` : `<span class="syl-idx">${slot.index + 1}</span>`}
+      <span class="syl-text ${userScriptCls}">${u ? escapeHtml(u.text) : '·'}</span>
+      <span class="syl-weight">${weightHtml}</span>
+    </div>`;
+  }
+  gridEl.innerHTML = gridHtml;
+
+  if (lineRes.notes && lineRes.notes.length > 0) {
+    notesEl.innerHTML = lineRes.notes.map(n => {
+      const isInfo = n.startsWith('Singable') || n.startsWith('In progress');
+      return `<div class="pada-note-item ${isInfo ? 'info' : ''}">${escapeHtml(n)}</div>`;
+    }).join('');
+  } else {
+    notesEl.innerHTML = '';
+  }
+}
+
+function renderAllForActiveStanza() {
+  const st = getActiveStanza();
+  if (!st) return;
+
+  if (isBhajanMode(st)) {
+    const analysis = verifyBhajanStanza(st.bhajanLines, {
+      displayScript: getCurrentTargetScript(),
+      flexMode: st.bhajanFlexMode || 'singable'
+    });
+    state.lastBhajanAnalysis = analysis;
+    state.lastVerification = null;
+    renderBhajanBanner(analysis);
+    analysis.lines.forEach(renderBhajanLineAnalysis);
+  } else {
+    const chandas = getActiveChandas();
+    const verification = verifyStanza(st.padas, chandas, {
+      sourceScript: 'auto',
+      allowPadanta: state.allowPadanta
+    });
+    state.lastVerification = verification;
+    state.lastBhajanAnalysis = null;
+    renderChandasBanner(verification);
+    verification.padas.forEach(pr => renderPadaScansion(pr, chandas));
+  }
+
+  updateStanzaTabDot();
+  scheduleMultiScriptPreview();
+}
+
+function onLineTextChanged() {
+  renderAllForActiveStanza();
+  updatePhoneticBarFromActiveInput();
+  scheduleAutoSave();
+}
+
+function updateStanzaTabDot() {
+  const activeIdx = state.composition.activeStanzaIndex;
+  const dot = document.querySelector(`.stanza-tab[data-stanza-idx="${activeIdx}"] .stanza-dot`);
+  if (!dot) return;
+  const status = state.lastBhajanAnalysis?.overallStatus || state.lastVerification?.overallStatus || 'empty';
+  dot.className = `stanza-dot ${status}`;
+}
+
+// ---------------------------------------------------------------------------
+// Live Multi-Script Preview (Devanagari / IAST / Telugu)
+// ---------------------------------------------------------------------------
+function scheduleMultiScriptPreview() {
+  renderMultiScriptPreview();
+}
+
+function renderMultiScriptPreview() {
+  const st = getActiveStanza();
+  const outEl = $('multiscript-output');
+  if (!st || !outEl) return;
+
+  const target = state.msPreviewScript;
+  outEl.className = `multiscript-output script-${target}`;
+
+  const rawLines = getStanzaLinesArray(st);
+  if (!rawLines.join('').trim()) {
+    outEl.textContent = 'Your lyrics will appear here simultaneously in Devanagari, IAST, and Telugu Lipi…';
+    return;
+  }
+
+  const scheme = state.phoneticScheme === 'hk' ? 'hk' : 'itrans';
+  const lines = rawLines.map((line, idx) => {
+    if (!line.trim()) return '';
+    const detected = detectScript(line);
+    const src = detected === 'phonetic' ? scheme : detected;
+    const converted = localTransliterate(line, src, target);
+    if (st.mode === 'bhajan' && st.bhajanLines[idx]?.section) {
+      return `[${st.bhajanLines[idx].section}] ${converted}`;
+    }
+    return converted;
+  });
+
+  outEl.textContent = lines.filter(Boolean).join('\n');
+}
+
+// ---------------------------------------------------------------------------
+// Sidebar Tab 1: Chandas Selector, Advisor & Auto-Detector
+// ---------------------------------------------------------------------------
+function initChandasFilters() {
+  $('chandas-category').innerHTML = CHANDAS_CATEGORIES
+    .map(c => `<option value="${c.id}">${c.label}</option>`)
+    .join('');
+
+  $('chandas-mood').innerHTML = RASA_MOODS
+    .map(m => `<option value="${m.id}">${m.label}</option>`)
+    .join('');
+}
+
+function renderChandasList() {
+  const q = $('chandas-search').value.trim().toLowerCase();
+  const cat = $('chandas-category').value;
+  const mood = $('chandas-mood').value;
+  const st = getActiveStanza();
+  const activeChandas = getActiveChandas();
+
+  const filtered = CHANDAS_DB.filter(c => {
+    if (cat !== 'all' && c.category !== cat) return false;
+    if (mood !== 'all' && !(c.moods || []).includes(mood)) return false;
+    if (!q) return true;
+    const hay = `${c.name} ${c.deva} ${c.telugu} ${c.syllablesPerPada} ${c.ganaFormula} ${c.description}`.toLowerCase();
+    return hay.includes(q);
+  });
+
+  const listEl = $('chandas-list');
+  if (!filtered.length) {
+    listEl.innerHTML = `<div class="empty-state">No meters match your filter. Try clearing the search or defining a Custom Chandas above.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(c => {
+    const selected = st && !isBhajanMode(st) && c.id === activeChandas.id ? 'selected' : '';
+    const patDisplay = c.patterns.length ? formatPatternMarks(c.patterns[0]) : c.ganaFormula;
+    return `<div class="chandas-item ${selected}" data-select-chandas="${c.id}">
+      <div class="chandas-item-head">
+        <span class="chandas-item-name">${escapeHtml(c.name)}</span>
+        <span class="chandas-item-syl">${escapeHtml(String(c.syllablesPerPada))}${c.type === 'matravrtta' ? '' : ' syl'}</span>
+      </div>
+      <div class="chandas-item-deva">${escapeHtml(c.deva)} • ${escapeHtml(c.telugu)}</div>
+      <div class="chandas-item-pat">${escapeHtml(patDisplay)}</div>
+      <div class="chandas-item-desc">${escapeHtml(c.description)}</div>
+    </div>`;
+  }).join('');
+
+  listEl.querySelectorAll('.chandas-item').forEach(el => {
+    el.addEventListener('click', () => {
+      const id = el.dataset.selectChandas;
+      const current = getActiveStanza();
+      if (!current) return;
+      const wasBhajan = current.mode === 'bhajan';
+      current.mode = 'chandas';
+      current.chandasId = id;
+      if (wasBhajan) {
+        stopTalaPulse();
+        buildLineEditors();
+      }
+      renderStanzaTabs();
+      renderAllForActiveStanza();
+      renderChandasList();
+      renderTunesList();
+      scheduleAutoSave();
+      showToast(`Selected chandas: ${getActiveChandas().name}`);
+    });
+  });
+}
+
+function runAutoDetectMeter() {
+  const st = getActiveStanza();
+  if (!st) return;
+  const matches = detectChandas(st.padas, { allowPadanta: state.allowPadanta });
+  switchSidebarTab('chandas');
+
+  const box = $('detect-results-box');
+  const list = $('detect-results-list');
+  box.classList.remove('hidden');
+
+  if (!matches.length) {
+    list.innerHTML = `<div style="font-size:12px;color:var(--ink-secondary);">Type at least one pāda to auto-detect matching meters.</div>`;
+    return;
+  }
+
+  list.innerHTML = matches.map(m => `
+    <div class="detect-row" data-apply-detect="${m.chandas.id}">
+      <div>
+        <strong>${escapeHtml(m.chandas.name)}</strong>
+        <span style="color:var(--ink-muted);font-size:11.5px;"> (${escapeHtml(m.chandas.deva)})</span>
+      </div>
+      <span class="status-badge ${m.score >= 95 ? 'badge-valid' : 'badge-progress'}">${m.score}% match</span>
+    </div>
+  `).join('');
+
+  list.querySelectorAll('.detect-row').forEach(row => {
+    row.addEventListener('click', () => {
+      st.mode = 'chandas';
+      st.chandasId = row.dataset.applyDetect;
+      buildLineEditors();
+      renderAllForActiveStanza();
+      renderChandasList();
+      scheduleAutoSave();
+      showToast(`Switched to ${getActiveChandas().name}`);
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Sidebar Tab 2: Bhajan Tunes (Dhun / Varṇamettu) Library & Custom Extractor
+// ---------------------------------------------------------------------------
+function initTalaSelects() {
+  const optionsHtml = TALA_PRESETS
+    .map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`)
+    .join('');
+  $('bhajan-tala-select').innerHTML = optionsHtml;
+  $('custom-tune-tala').innerHTML = optionsHtml;
+}
+
+function applyTuneToActiveStanza(tune, preserveExistingLyrics = true) {
+  const st = getActiveStanza();
+  if (!st) return;
+  stopTalaPulse();
+
+  const existingLyrics = preserveExistingLyrics
+    ? st.bhajanLines.map(l => l.lyric || '')
+    : [];
+
+  st.mode = 'bhajan';
+  st.bhajanTuneId = tune.id;
+  st.customTune = tune.id === 'custom' ? structuredClone(tune) : null;
+  st.bhajanTalaId = tune.talaId || 'keherwa';
+  st.bhajanLines = tune.lines.map((l, idx) => ({
+    section: l.section || `Line ${idx + 1}`,
+    ref: l.ref || '',
+    lyric: existingLyrics[idx] || ''
+  }));
+
+  const tala = getTalaById(st.bhajanTalaId);
+  state.talaPlayer.bpm = tala.defaultBpm || 96;
+  $('tala-bpm').value = state.talaPlayer.bpm;
+  $('tala-bpm-label').textContent = `${state.talaPlayer.bpm} BPM`;
+
+  state.activePadaIndex = 0;
+  state.editingBhajanRefs = false;
+  renderStanzaTabs();
+  buildLineEditors();
+  renderAllForActiveStanza();
+  renderChandasList();
+  renderTunesList();
+  scheduleAutoSave();
+}
+
+function renderTunesList() {
+  const q = $('tune-search').value.trim().toLowerCase();
+  const st = getActiveStanza();
+  const activeTune = getActiveTune();
+
+  const filtered = BHAJAN_TUNES_DB.filter(t => {
+    if (!q) return true;
+    const tala = getTalaById(t.talaId);
+    const hay = `${t.name} ${t.deva} ${t.telugu} ${t.raga} ${tala.name} ${t.description} ${t.lines.map(l => l.ref).join(' ')}`.toLowerCase();
+    return hay.includes(q);
+  });
+
+  const listEl = $('tunes-list');
+  if (!filtered.length) {
+    listEl.innerHTML = `<div class="empty-state">No bhajan tunes matched. Paste any bhajan lyrics in the Custom Tune builder above!</div>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(t => {
+    const selected = st && isBhajanMode(st) && t.id === activeTune.id ? 'selected' : '';
+    const tala = getTalaById(t.talaId);
+    return `<div class="chandas-item ${selected}" data-select-tune="${t.id}">
+      <div class="chandas-item-head">
+        <span class="chandas-item-name">♪ ${escapeHtml(t.name)}</span>
+        <span class="chandas-item-syl">${tala.beats ? `${tala.beats}-beat` : 'Free'}</span>
+      </div>
+      <div class="chandas-item-deva">${escapeHtml(t.deva)} • ${escapeHtml(t.raga || tala.name)}</div>
+      <div class="chandas-item-pat" style="font-family:var(--font-deva);">${escapeHtml(t.lines[0]?.ref || '')}</div>
+      <div class="chandas-item-desc">${escapeHtml(t.description)}</div>
+    </div>`;
+  }).join('');
+
+  listEl.querySelectorAll('.chandas-item').forEach(el => {
+    el.addEventListener('click', () => {
+      const tune = getBhajanTuneById(el.dataset.selectTune);
+      applyTuneToActiveStanza(tune, true);
+      showToast(`Selected bhajan tune: ${tune.name}`);
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Sidebar Tab 3: Amarakośa & Classical Synonym Suggester (Meter & Tune-Aware!)
+// ---------------------------------------------------------------------------
+function initAmarakoshaFilters() {
+  const sel = $('kosha-varga');
+  const prev = sel.value || 'all';
+  sel.innerHTML = getAmarakoshaVargas()
+    .map(v => `<option value="${escapeHtml(v.id)}">${escapeHtml(v.label)}</option>`)
+    .join('');
+  sel.value = prev;
+}
+
+function fitAmarakoshaToPada(lineIdx = state.activePadaIndex) {
+  switchSidebarTab('amarakosha');
+
+  if (isBhajanMode()) {
+    const an = state.lastBhajanAnalysis;
+    const lr = an?.lines[lineIdx];
+    if (!lr) return;
+    if (!lr.hasRef) {
+      $('kosha-meter').value = '';
+      showToast('Add a reference tune line or type a G/L pattern to filter synonyms.');
+      renderAmarakoshaResults();
+      return;
+    }
+    const rem = lr.remainingPattern;
+    if (!rem) {
+      showToast(`${lr.section} has reached the reference tune length (${lr.refScanned.syllables.length} syl).`);
+      return;
+    }
+    $('kosha-meter').value = rem;
+    $('kosha-meter-hint').innerHTML =
+      `Matching remaining tune cadence of <strong>${escapeHtml(lr.section)}</strong>: <strong>${formatPatternMarks(rem)}</strong> (<code>${rem}</code>, ~${lr.remainingMatras} mātrās left). Click any word to insert!`;
+    renderAmarakoshaResults();
+    return;
+  }
+
+  const v = state.lastVerification;
+  if (!v || !v.padas[lineIdx]) return;
+
+  const pr = v.padas[lineIdx];
+  if (v.chandas.type === 'matravrtta') {
+    showToast(`Pāda ${lineIdx + 1} needs ${pr.remainingMatras} more mātrās.`);
+    $('kosha-meter').value = '';
+    renderAmarakoshaResults();
+    return;
+  }
+
+  const rem = pr.remainingPattern;
+  if (!rem) {
+    showToast(`Pāda ${lineIdx + 1} is already full! Clear syllables or enter a custom G/L pattern.`);
+    return;
+  }
+
+  $('kosha-meter').value = rem;
+  $('kosha-meter-hint').innerHTML =
+    `Showing synonyms fitting Pāda ${lineIdx + 1}'s remaining slots: <strong>${formatPatternMarks(rem)}</strong> (<code>${rem}</code>). Click any word to insert!`;
+  renderAmarakoshaResults();
+}
+
+function renderAmarakoshaResults() {
+  const query = $('kosha-search').value;
+  const varga = $('kosha-varga').value;
+  const meterPattern = $('kosha-meter').value;
+  const targetScript = getCurrentTargetScript();
+
+  const results = searchAmarakosha({ query, varga, meterPattern, maxResults: 35 });
+  const container = $('kosha-results');
+
+  if (!results.length) {
+    container.innerHTML = `<div class="empty-state">No Amarakośa entries matched. Try another concept (e.g. <em>lotus, moon, sun, water, shiva, mind, gold, beautiful</em>) or clear the Guru-Laghu meter filter.</div>`;
+    return;
+  }
+
+  const lineLabel = isBhajanMode()
+    ? (getActiveStanza()?.bhajanLines[state.activePadaIndex]?.section || `Line ${state.activePadaIndex + 1}`)
+    : `Pāda ${state.activePadaIndex + 1}`;
+
+  container.innerHTML = results.map(entry => {
+    const headInsert = targetScript === 'telugu'
+      ? (entry.headTelugu || entry.headDeva)
+      : (targetScript === 'iast' ? entry.headIast : entry.headDeva);
+    const headHtml = entry.headSingleWord
+      ? `<button type="button" class="kosha-head-btn" data-insert-word="${escapeHtml(headInsert)}" title="Click to insert headword ${escapeHtml(headInsert)} into ${lineLabel}">
+           <span class="kosha-concept">${escapeHtml(entry.headDeva || entry.concept)}</span>
+           <small class="kosha-head-iast">${escapeHtml(entry.headIast || '')}</small>
+         </button>`
+      : `<span class="kosha-concept">${escapeHtml(entry.headDeva || entry.concept)} <small class="kosha-head-iast">${escapeHtml(entry.headIast || '')}</small></span>`;
+
+    return `
+    <div class="kosha-card">
+      <div class="kosha-card-head">
+        ${headHtml}
+        <span class="kosha-source">${escapeHtml(entry.source)}</span>
+      </div>
+      ${entry.english ? `<div class="kosha-english">${escapeHtml(entry.english)}${entry.teluguGloss ? ` • <span class="script-telugu">${escapeHtml(entry.teluguGloss)}</span>` : ''}</div>` : ''}
+      ${entry.verse ? `<div class="kosha-verse">${escapeHtml(entry.verse)}</div>` : ''}
+      <div class="kosha-chips">
+        ${entry.words.map(w => {
+          const displayWord = targetScript === 'telugu' ? w.telugu : (targetScript === 'iast' ? w.iast : w.deva);
+          const fitClass = meterPattern.trim()
+            ? (w.fit === 'exact' ? 'fit-exact' : (w.fit === 'closed' ? 'fit-closed' : ''))
+            : '';
+          const patMark = formatPatternMarks(w.pattern) + (w.fit === 'closed' && meterPattern.trim() ? '*' : '');
+          const tip = `${w.deva} • ${w.iast} • ${w.telugu} (${w.gender.abbr}) — ${w.syllables} syl, ${w.matras}m (${w.pattern}). Click to insert into ${lineLabel}.`;
+          return `<button type="button" class="syn-chip ${fitClass}" data-insert-word="${escapeHtml(displayWord)}" title="${escapeHtml(tip)}">
+            <span class="syn-word script-${targetScript}">${escapeHtml(displayWord)}</span>
+            <span class="syn-meta">${escapeHtml(patMark)}</span>
+          </button>`;
+        }).join('')}
+      </div>
+    </div>
+  `;
+  }).join('');
+
+  container.querySelectorAll('[data-insert-word]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const word = btn.dataset.insertWord;
+      insertTextIntoActivePada(word);
+      showToast(`Inserted "${word}" into ${lineLabel}`);
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Sidebar Tab Switching
+// ---------------------------------------------------------------------------
+function switchSidebarTab(tabId) {
+  document.querySelectorAll('.side-tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.side === tabId);
+  });
+  document.querySelectorAll('.side-panel').forEach(p => {
+    p.classList.toggle('active', p.id === `side-${tabId}`);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Modals: Drafts & Samples Library + Export
+// ---------------------------------------------------------------------------
+function openModal(id) { $(id).classList.remove('hidden'); }
+function closeModal(id) { $(id).classList.add('hidden'); }
+
+function renderLibraryModal() {
+  loadDraftsFromStorage();
+  const draftsEl = $('saved-drafts-list');
+
+  if (!state.drafts.length) {
+    draftsEl.innerHTML = `<div class="empty-state">No saved drafts in browser storage yet.</div>`;
+  } else {
+    draftsEl.innerHTML = state.drafts.map(d => {
+      const st0 = d.stanzas?.[0];
+      const metaName = st0?.mode === 'bhajan'
+        ? `♪ ${getBhajanTuneById(st0.bhajanTuneId, st0.customTune).name}`
+        : getChandasById(st0?.chandasId, st0?.customChandas).name;
+      const when = d.updatedAt ? new Date(d.updatedAt).toLocaleString() : '';
+      const isCurrent = d.id === state.composition?.id;
+      return `<div class="library-item">
+        <div class="library-item-info" data-open-draft="${d.id}">
+          <div class="library-item-title">${escapeHtml(d.title || 'Untitled')} ${isCurrent ? '<span class="status-badge badge-valid">Current</span>' : ''}</div>
+          <div class="library-item-sub">${d.stanzas?.length || 1} section(s) • ${escapeHtml(metaName)} • ${escapeHtml(when)}</div>
+        </div>
+        <button class="btn btn-sm btn-ghost danger-text" data-del-draft="${d.id}" title="Delete draft">✕</button>
+      </div>`;
+    }).join('');
+
+    draftsEl.querySelectorAll('[data-open-draft]').forEach(el => {
+      el.addEventListener('click', () => {
+        const found = state.drafts.find(d => d.id === el.dataset.openDraft);
+        if (found) {
+          setActiveComposition(structuredClone(found));
+          closeModal('library-modal');
+          showToast(`Opened "${found.title}"`);
+        }
+      });
+    });
+
+    draftsEl.querySelectorAll('[data-del-draft]').forEach(el => {
+      el.addEventListener('click', () => {
+        const id = el.dataset.delDraft;
+        state.drafts = state.drafts.filter(d => d.id !== id);
+        localStorage.setItem(STORAGE_DRAFTS_KEY, JSON.stringify(state.drafts));
+        renderLibraryModal();
+      });
+    });
+  }
+
+  const samplesEl = $('sample-comps-list');
+  samplesEl.innerHTML = SAMPLE_COMPOSITIONS.map(s => {
+    const st0 = s.stanzas[0];
+    const badgeName = st0.mode === 'bhajan'
+      ? `♪ Bhajan Tune: ${getBhajanTuneById(st0.bhajanTuneId).name}`
+      : `${getChandasById(st0.chandasId).name} (${getChandasById(st0.chandasId).deva})`;
+    return `<div class="library-item">
+      <div class="library-item-info" data-open-sample="${s.id}">
+        <div class="library-item-title">${escapeHtml(s.title)}</div>
+        <div class="library-item-sub">${escapeHtml(badgeName)} • ${escapeHtml(s.notes)}</div>
+      </div>
+      <button class="btn btn-sm btn-outline" data-open-sample="${s.id}">Open</button>
+    </div>`;
+  }).join('');
+
+  samplesEl.querySelectorAll('[data-open-sample]').forEach(el => {
+    el.addEventListener('click', () => {
+      const sample = SAMPLE_COMPOSITIONS.find(s => s.id === el.dataset.openSample);
+      if (sample) openSampleComposition(sample);
+    });
+  });
+}
+
+function generateExportText() {
+  const comp = state.composition;
+  const incDeva = $('exp-deva').checked;
+  const incIast = $('exp-iast').checked;
+  const incTelugu = $('exp-telugu').checked;
+  const incScan = $('exp-scansion').checked;
+  const incMeaning = $('exp-meaning').checked;
+
+  const lines = [];
+  lines.push(`# ${comp.title || 'Untitled Composition'}`);
+  if (comp.author) lines.push(`*Composer: ${comp.author}*`);
+  lines.push('');
+
+  for (let i = 0; i < comp.stanzas.length; i++) {
+    const st = comp.stanzas[i];
+
+    if (st.mode === 'bhajan') {
+      const tune = getBhajanTuneById(st.bhajanTuneId, st.customTune);
+      const tala = getTalaById(st.bhajanTalaId);
+      const an = verifyBhajanStanza(st.bhajanLines, { flexMode: st.bhajanFlexMode });
+      const activeItems = st.bhajanLines.filter(l => (l.lyric || '').trim());
+
+      lines.push(`## Bhajan Section ${i + 1} — Tune: ${tune.name} (${tala.name})`);
+      lines.push('');
+
+      const formatBhajanScript = (targetScript) =>
+        activeItems
+          .map(item => `[${item.section}] ${localTransliterate(item.lyric, detectScript(item.lyric), targetScript)}`)
+          .join('\n');
+
+      if (incDeva && activeItems.length) {
+        lines.push('**Devanagari:**');
+        lines.push(formatBhajanScript('devanagari'));
+        lines.push('');
+      }
+      if (incIast && activeItems.length) {
+        lines.push('**IAST:**');
+        lines.push(formatBhajanScript('iast'));
+        lines.push('');
+      }
+      if (incTelugu && activeItems.length) {
+        lines.push('**Telugu Lipi:**');
+        lines.push(formatBhajanScript('telugu'));
+        lines.push('');
+      }
+      if (incScan) {
+        lines.push(`**Bhajan Rhythm & Mātrā Fit (${an.avgFit}% average singability):**`);
+        an.lines.forEach(lr => {
+          if (!lr.isEmpty) {
+            const refInfo = lr.hasRef ? ` / ref ${lr.refMatras}m (${lr.fitScore}% fit)` : '';
+            lines.push(`- ${lr.section}: \`${formatPatternMarks(lr.userScanned.pattern)}\` (${lr.userScanned.syllables.length} syl, ${lr.userMatras}m${refInfo})`);
+          }
+        });
+        lines.push('');
+      }
+      if (incMeaning && st.meaning.trim()) {
+        lines.push(`**Bhāvārtha / Notes:** ${st.meaning.trim()}`);
+        lines.push('');
+      }
+      continue;
+    }
+
+    // Standard Chandas Stanza
+    const ch = getChandasById(st.chandasId, st.customChandas);
+    const ver = verifyStanza(st.padas, ch, { allowPadanta: state.allowPadanta });
+    const rawLines = st.padas.filter(p => p.trim());
+
+    lines.push(`## Śloka ${i + 1} — ${ch.name} (${ch.deva})`);
+    lines.push('');
+
+    if (incDeva && rawLines.length) {
+      lines.push('**Devanagari:**');
+      lines.push(rawLines.map(l => localTransliterate(l, detectScript(l), 'devanagari')).join('\n'));
+      lines.push('');
+    }
+    if (incIast && rawLines.length) {
+      lines.push('**IAST:**');
+      lines.push(rawLines.map(l => localTransliterate(l, detectScript(l), 'iast')).join('\n'));
+      lines.push('');
+    }
+    if (incTelugu && rawLines.length) {
+      lines.push('**Telugu Lipi:**');
+      lines.push(rawLines.map(l => localTransliterate(l, detectScript(l), 'telugu')).join('\n'));
+      lines.push('');
+    }
+    if (incScan) {
+      lines.push(`**Chandas Scansion (${ver.overallStatus === 'valid' ? 'Valid ✓' : ver.overallStatus}):**`);
+      ver.padas.forEach((p, pi) => {
+        if (!p.isEmpty) {
+          lines.push(`- Pāda ${pi + 1}: \`${formatPatternMarks(p.scanned.pattern)}\` (${p.scanned.syllables.length} syl, ${p.scanned.matras} mātrās)`);
+        }
+      });
+      lines.push('');
+    }
+    if (incMeaning && st.meaning.trim()) {
+      lines.push(`**Bhāvārtha / Notes:** ${st.meaning.trim()}`);
+      lines.push('');
+    }
+  }
+
+  return lines.join('\n');
+}
+
+function refreshExportPreview() {
+  $('export-preview').textContent = generateExportText();
+}
+
+function downloadTextFile(content, ext) {
+  const base = (state.composition.title || 'composition')
+    .replace(/[^\p{L}\p{M}\p{N}\-_ ]/gu, '')
+    .trim()
+    .replace(/\s+/g, '_')
+    .slice(0, 48) || 'viracitam';
+  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${base}.${ext}`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+// ---------------------------------------------------------------------------
+// Quick Diacritic Character Strip
+// ---------------------------------------------------------------------------
+function initQuickChars() {
+  const buildButtons = (chars, containerId) => {
+    const el = $(containerId);
+    el.innerHTML = chars.map(ch =>
+      `<button type="button" class="qc-btn" data-qchar="${ch}">${ch}</button>`
+    ).join('');
+    el.querySelectorAll('.qc-btn').forEach(btn => {
+      btn.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        insertTextIntoActivePada(btn.dataset.qchar);
+      });
+    });
+  };
+  buildButtons(IAST_QUICK_CHARS, 'qc-iast');
+  buildButtons(MARK_QUICK_CHARS, 'qc-marks');
+}
+
+// ---------------------------------------------------------------------------
+// Event Wiring & Initialization
+// ---------------------------------------------------------------------------
+function bindEvents() {
+  // Title & Author
+  $('comp-title').addEventListener('input', (e) => {
+    state.composition.title = e.target.value;
+    scheduleAutoSave();
+  });
+  $('comp-author').addEventListener('input', (e) => {
+    state.composition.author = e.target.value;
+    scheduleAutoSave();
+  });
+
+  // Composition Mode Switcher (Chandas vs Bhajan Tune)
+  $('btn-mode-chandas').addEventListener('click', () => setStanzaCompositionMode('chandas'));
+  $('btn-mode-bhajan').addEventListener('click', () => setStanzaCompositionMode('bhajan'));
+
+  // Topbar actions
+  $('btn-library').addEventListener('click', () => {
+    renderLibraryModal();
+    openModal('library-modal');
+  });
+  $('btn-new').addEventListener('click', () => {
+    const curMode = isBhajanMode() ? 'bhajan' : 'chandas';
+    const comp = createBlankComposition({
+      mode: curMode,
+      chandasId: getActiveChandas().id,
+      bhajanTuneId: getActiveTune().id
+    });
+    setActiveComposition(comp);
+    persistDraftsToStorage();
+    showToast(curMode === 'bhajan' ? 'Started a new blank Bhajan' : 'Started a new blank composition');
+  });
+  $('btn-save-file').addEventListener('click', saveCompositionToFile);
+  $('file-open-input').addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (file) handleFileUpload(file);
+    e.target.value = '';
+  });
+  $('btn-export').addEventListener('click', () => {
+    openModal('export-modal');
+    refreshExportPreview();
+  });
+
+  // Drag & drop file loading
+  let dragDepth = 0;
+  window.addEventListener('dragenter', (e) => {
+    e.preventDefault();
+    dragDepth++;
+    $('drop-overlay').classList.remove('hidden');
+  });
+  window.addEventListener('dragover', (e) => e.preventDefault());
+  window.addEventListener('dragleave', () => {
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) $('drop-overlay').classList.add('hidden');
+  });
+  window.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dragDepth = 0;
+    $('drop-overlay').classList.add('hidden');
+    const file = e.dataTransfer?.files?.[0];
+    if (file) handleFileUpload(file);
+  });
+
+  // Keyboard shortcut Ctrl+S / Cmd+S -> Save File
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      saveCompositionToFile();
+    }
+  });
+
+  // Input mode pills & phonetic scheme
+  document.querySelectorAll('.mode-pill').forEach(btn => {
+    btn.addEventListener('click', () => setInputMode(btn.dataset.mode));
+  });
+  $('phonetic-scheme').addEventListener('change', (e) => {
+    state.phoneticScheme = e.target.value;
+    updatePhoneticBarFromActiveInput();
+  });
+  $('btn-convert-stanza').addEventListener('click', convertActiveStanzaToTargetScript);
+  $('btn-toggle-chars').addEventListener('click', () => {
+    $('quick-chars-bar').classList.toggle('hidden');
+  });
+
+  // Chandas banner actions
+  $('toggle-padanta').addEventListener('change', (e) => {
+    state.allowPadanta = e.target.checked;
+    renderAllForActiveStanza();
+  });
+  $('btn-auto-detect').addEventListener('click', runAutoDetectMeter);
+  $('btn-close-detect').addEventListener('click', () => $('detect-results-box').classList.add('hidden'));
+  $('btn-load-example').addEventListener('click', () => {
+    const ch = getActiveChandas();
+    const st = getActiveStanza();
+    if (!ch.example || !ch.example.length) {
+      showToast('No built-in example for this meter yet.');
+      return;
+    }
+    st.padas = [
+      ch.example[0] || '',
+      ch.example[1] || '',
+      ch.example[2] || '',
+      ch.example[3] || ''
+    ];
+    buildLineEditors();
+    renderAllForActiveStanza();
+    scheduleAutoSave();
+    showToast(`Loaded classic example of ${ch.name}`);
+  });
+
+  // Bhajan Banner controls
+  $('bhajan-tala-select').addEventListener('change', (e) => {
+    const st = getActiveStanza();
+    if (!st) return;
+    st.bhajanTalaId = e.target.value;
+    const tala = getTalaById(st.bhajanTalaId);
+    state.talaPlayer.bpm = tala.defaultBpm || 96;
+    $('tala-bpm').value = state.talaPlayer.bpm;
+    $('tala-bpm-label').textContent = `${state.talaPlayer.bpm} BPM`;
+    renderAllForActiveStanza();
+    if (state.talaPlayer.running) startTalaPulse();
+    scheduleAutoSave();
+  });
+  $('bhajan-flex-select').addEventListener('change', (e) => {
+    const st = getActiveStanza();
+    if (!st) return;
+    st.bhajanFlexMode = e.target.value;
+    renderAllForActiveStanza();
+    scheduleAutoSave();
+  });
+  $('btn-toggle-ref-edit').addEventListener('click', () => {
+    state.editingBhajanRefs = !state.editingBhajanRefs;
+    buildLineEditors();
+    renderAllForActiveStanza();
+  });
+  $('btn-add-bhajan-line').addEventListener('click', () => {
+    const st = getActiveStanza();
+    if (!st || st.mode !== 'bhajan') return;
+    const nextNum = st.bhajanLines.length + 1;
+    st.bhajanLines.push({ section: `Line ${nextNum}`, ref: '', lyric: '' });
+    state.activePadaIndex = st.bhajanLines.length - 1;
+    buildLineEditors();
+    renderAllForActiveStanza();
+    scheduleAutoSave();
+  });
+  $('btn-tala-play').addEventListener('click', toggleTalaPulse);
+  $('tala-bpm').addEventListener('input', (e) => {
+    state.talaPlayer.bpm = Number(e.target.value);
+    $('tala-bpm-label').textContent = `${state.talaPlayer.bpm} BPM`;
+    if (state.talaPlayer.running) startTalaPulse();
+  });
+
+  // Multi-stanza controls
+  $('btn-add-stanza').addEventListener('click', () => {
+    stopTalaPulse();
+    const comp = state.composition;
+    const cur = getActiveStanza();
+    const curCh = getActiveChandas();
+    const curTune = getActiveTune();
+    comp.stanzas.push(normalizeStanza({
+      id: uid('st'),
+      mode: cur?.mode || 'chandas',
+      chandasId: curCh.id,
+      customChandas: curCh.id === 'custom' ? structuredClone(curCh) : null,
+      bhajanTuneId: curTune.id,
+      customTune: curTune.id === 'custom' ? structuredClone(curTune) : null,
+      bhajanTalaId: cur?.bhajanTalaId || curTune.talaId,
+      bhajanFlexMode: cur?.bhajanFlexMode || 'singable',
+      bhajanLines: makeDefaultBhajanLines(curTune),
+      padas: ['', '', '', ''],
+      meaning: ''
+    }));
+    comp.activeStanzaIndex = comp.stanzas.length - 1;
+    state.activePadaIndex = 0;
+    renderStanzaTabs();
+    buildLineEditors();
+    renderAllForActiveStanza();
+    scheduleAutoSave();
+  });
+  $('btn-dup-stanza').addEventListener('click', () => {
+    stopTalaPulse();
+    const comp = state.composition;
+    const copy = structuredClone(getActiveStanza());
+    copy.id = uid('st');
+    comp.stanzas.splice(comp.activeStanzaIndex + 1, 0, copy);
+    comp.activeStanzaIndex += 1;
+    renderStanzaTabs();
+    buildLineEditors();
+    renderAllForActiveStanza();
+    scheduleAutoSave();
+  });
+  $('btn-del-stanza').addEventListener('click', () => {
+    stopTalaPulse();
+    const comp = state.composition;
+    if (comp.stanzas.length <= 1) return;
+    comp.stanzas.splice(comp.activeStanzaIndex, 1);
+    comp.activeStanzaIndex = Math.max(0, comp.activeStanzaIndex - 1);
+    renderStanzaTabs();
+    buildLineEditors();
+    renderAllForActiveStanza();
+    scheduleAutoSave();
+  });
+
+  // Meaning notes
+  $('stanza-meaning').addEventListener('input', (e) => {
+    const st = getActiveStanza();
+    if (st) {
+      st.meaning = e.target.value;
+      scheduleAutoSave();
+    }
+  });
+
+  // Multi-script preview tabs
+  document.querySelectorAll('.ms-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.msPreviewScript = btn.dataset.ms;
+      document.querySelectorAll('.ms-tab').forEach(b => b.classList.toggle('active', b === btn));
+      scheduleMultiScriptPreview();
+    });
+  });
+  $('btn-copy-ms').addEventListener('click', async () => {
+    const txt = $('multiscript-output').textContent;
+    if (!txt) return;
+    try {
+      await navigator.clipboard.writeText(txt);
+      showToast('Copied rendered lyrics to clipboard');
+    } catch (_) {
+      showToast('Copy not permitted in this context');
+    }
+  });
+
+  // Sidebar tabs
+  document.querySelectorAll('.side-tab').forEach(btn => {
+    btn.addEventListener('click', () => switchSidebarTab(btn.dataset.side));
+  });
+
+  // Chandas search & filters
+  $('chandas-search').addEventListener('input', renderChandasList);
+  $('chandas-category').addEventListener('change', renderChandasList);
+  $('chandas-mood').addEventListener('change', renderChandasList);
+  $('btn-apply-custom').addEventListener('click', () => {
+    const custom = buildCustomChandas({
+      name: $('custom-name').value.trim() || 'Custom Chandas',
+      patternInput: $('custom-pattern').value.trim() || 'GGLGGLLGLGG',
+      yatiInput: $('custom-yati').value.trim()
+    });
+    const st = getActiveStanza();
+    st.mode = 'chandas';
+    st.chandasId = 'custom';
+    st.customChandas = custom;
+    buildLineEditors();
+    renderStanzaTabs();
+    renderAllForActiveStanza();
+    renderChandasList();
+    scheduleAutoSave();
+    showToast(`Applied custom chandas (${custom.syllablesPerPada} syllables)`);
+  });
+
+  // Bhajan Tunes search & custom extractor
+  $('tune-search').addEventListener('input', renderTunesList);
+  $('btn-apply-custom-tune').addEventListener('click', () => {
+    const customTune = buildCustomBhajanTune({
+      name: $('custom-tune-name').value.trim() || 'Custom Bhajan Tune',
+      talaId: $('custom-tune-tala').value || 'keherwa',
+      raga: $('custom-tune-raga').value.trim(),
+      rawLinesText: $('custom-tune-lines').value
+    });
+    applyTuneToActiveStanza(customTune, false);
+    $('custom-tune-details').open = false;
+    showToast(`Extracted tune template: "${customTune.name}" (${customTune.lines.length} lines)`);
+  });
+
+  // Amarakośa search & meter filter
+  $('kosha-search').addEventListener('input', renderAmarakoshaResults);
+  $('kosha-varga').addEventListener('change', renderAmarakoshaResults);
+  $('kosha-meter').addEventListener('input', () => {
+    if (!$('kosha-meter').value.trim()) {
+      $('kosha-meter-hint').innerHTML =
+        'Tip: Click any synonym chip to insert it into your active line. <code>*</code> = fits when ending becomes Guru (visarga/anusvāra/conjunct).';
+    }
+    renderAmarakoshaResults();
+  });
+  $('btn-fit-pada').addEventListener('click', () => fitAmarakoshaToPada(state.activePadaIndex));
+
+  // Modal close buttons
+  document.querySelectorAll('[data-close]').forEach(el => {
+    el.addEventListener('click', () => closeModal(el.dataset.close));
+  });
+
+  // Export options
+  ['exp-deva', 'exp-iast', 'exp-telugu', 'exp-scansion', 'exp-meaning'].forEach(id => {
+    $(id).addEventListener('change', refreshExportPreview);
+  });
+  $('btn-copy-export').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText($('export-preview').textContent);
+      showToast('Copied export to clipboard');
+    } catch (_) {
+      showToast('Copy failed');
+    }
+  });
+  $('btn-download-md').addEventListener('click', () => {
+    downloadTextFile($('export-preview').textContent, 'md');
+    showToast('Downloaded Markdown export');
+  });
+  $('btn-download-txt').addEventListener('click', () => {
+    downloadTextFile($('export-preview').textContent, 'txt');
+    showToast('Downloaded text export');
+  });
+}
+
+async function init() {
+  initQuickChars();
+  initChandasFilters();
+  initTalaSelects();
+  initAmarakoshaFilters();
+  bindEvents();
+
+  loadDraftsFromStorage();
+  const activeId = localStorage.getItem(STORAGE_ACTIVE_KEY);
+  const existing = state.drafts.find(d => d.id === activeId) || state.drafts[0];
+
+  if (existing) {
+    setActiveComposition(structuredClone(existing));
+  } else {
+    const firstSample = SAMPLE_COMPOSITIONS[0];
+    setActiveComposition({
+      id: uid('comp'),
+      version: 2,
+      title: firstSample.title,
+      author: firstSample.author,
+      updatedAt: new Date().toISOString(),
+      activeStanzaIndex: 0,
+      stanzas: firstSample.stanzas.map(s => normalizeStanza({ ...s, id: uid('st') }))
+    });
+    persistDraftsToStorage();
+  }
+
+  setInputMode('en-deva');
+  renderAmarakoshaResults();
+
+  // Load complete 3-Kāṇḍa Amarakośa JSON dataset locally
+  const koshaStats = await loadFullAmarakosha();
+  initAmarakoshaFilters();
+  renderAmarakoshaResults();
+  if (koshaStats?.loaded) {
+    $('kosha-search').placeholder = `Search ${koshaStats.words.toLocaleString()} Amarakośa words (e.g. kapi, monkey, king, lotus)…`;
+  }
+}
+
+init();
