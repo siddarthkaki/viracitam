@@ -14,6 +14,7 @@ import {
   CHANDAS_CATEGORIES,
   RASA_MOODS,
   getChandasById,
+  getChandasPadaCount,
   buildCustomChandas,
   verifyStanza,
   detectChandas
@@ -110,6 +111,20 @@ function formatPatternMarks(pat) {
     .replace(/G/g, '—')
     .replace(/L/g, '⏑')
     .replace(/X/g, '◯');
+}
+
+function fuzzySearchNorm(str) {
+  return String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/shh|sh/g, 's')
+    .replace(/chh|ch/g, 'c')
+    .replace(/aa/g, 'a')
+    .replace(/ee|ii/g, 'i')
+    .replace(/oo|uu/g, 'u')
+    .replace(/ri(?=[sntdv])/g, 'r')
+    .replace(/tubh|tup/g, 'tubh');
 }
 
 // ---------------------------------------------------------------------------
@@ -228,9 +243,9 @@ function normalizeStanza(s) {
     mode,
     chandasId: s.chandasId || 'anustubh',
     customChandas: s.customChandas || null,
-    padas: Array.isArray(s.padas)
-      ? [s.padas[0] || '', s.padas[1] || '', s.padas[2] || '', s.padas[3] || '']
-      : ['', '', '', ''],
+    padas: Array.isArray(s.padas) && s.padas.length >= 4
+      ? s.padas.map(p => (typeof p === 'string' ? p : ''))
+      : [s.padas?.[0] || '', s.padas?.[1] || '', s.padas?.[2] || '', s.padas?.[3] || ''],
     bhajanTuneId: tuneId,
     customTune,
     bhajanTalaId: s.bhajanTalaId || tune.talaId || 'keherwa',
@@ -540,7 +555,8 @@ function getStanzaLinesArray(st) {
   if (st.mode === 'bhajan') {
     return st.bhajanLines.map(l => l.lyric || '');
   }
-  return st.padas;
+  const ch = getChandasById(st.chandasId, st.customChandas);
+  return st.padas.slice(0, getChandasPadaCount(ch));
 }
 
 function commitPhoneticToken(inputEl, replacementText, suffix = '') {
@@ -670,8 +686,11 @@ function renderChandasBanner(verification) {
   const yatiText = chandas.yati && chandas.yati.length
     ? ` • Yati (caesura): ${chandas.yati.join(', ')}`
     : '';
+  const unitLabel = (chandas.type === 'matravrtta' || typeof chandas.syllablesPerPada === 'string')
+    ? ''
+    : ' syllables/pāda';
   $('active-chandas-meta').textContent =
-    `${chandas.syllablesPerPada} ${chandas.type === 'matravrtta' ? '' : 'syllables/pāda'} • Gaṇas: ${chandas.ganaFormula}${yatiText}`;
+    `${chandas.syllablesPerPada}${unitLabel} • Gaṇas: ${chandas.ganaFormula}${yatiText}`;
 
   $('active-chandas-laksana').textContent = chandas.laksana || '';
 
@@ -690,8 +709,15 @@ function renderChandasBanner(verification) {
     tplEl.innerHTML =
       renderMasterTemplateRow('Pāda 1 & 3:', chandas.patterns[0], yOdd) +
       renderMasterTemplateRow('Pāda 2 & 4:', chandas.patterns[1], yEven);
+  } else if (new Set(chandas.patterns).size > 1) {
+    // Asymmetric Vedic meters (e.g. Uṣṇik 8+8+12, Kakubh 8+12+8, Bṛhatī 8+8+12+8, Satobṛhatī 12+8+12+8)
+    tplEl.innerHTML = chandas.patterns
+      .map((pat, idx) => renderMasterTemplateRow(`Pāda ${idx + 1} (${pat.length}):`, pat, chandas.yati))
+      .join('');
   } else {
-    tplEl.innerHTML = renderMasterTemplateRow('Template:', chandas.patterns[0], chandas.yati);
+    const pCount = chandas.patterns.length;
+    const label = pCount !== 4 ? `Pāda 1–${pCount}:` : 'Template:';
+    tplEl.innerHTML = renderMasterTemplateRow(label, chandas.patterns[0], chandas.yati);
   }
 
   const badge = $('stanza-overall-badge');
@@ -870,8 +896,13 @@ function buildLineEditors() {
   $('btn-mode-bhajan').classList.toggle('active', bhajan);
 
   if (!bhajan) {
-    // CHANDAS 4-PĀDA MODE
-    container.innerHTML = [0, 1, 2, 3].map(idx => `
+    // CHANDAS MODE (supports 3-pāda Gāyatrī/Uṣṇik/Kakubh, 4-pāda standard, 5-pāda Paṅkti!)
+    const chandas = getActiveChandas();
+    const padaCount = getChandasPadaCount(chandas);
+    while (st.padas.length < padaCount) st.padas.push('');
+    if (state.activePadaIndex >= padaCount) state.activePadaIndex = 0;
+
+    container.innerHTML = Array.from({ length: padaCount }, (_, idx) => `
       <div class="pada-card ${idx === state.activePadaIndex ? 'active-pada' : ''}" data-pada-card="${idx}">
         <div class="pada-header">
           <div class="pada-label">
@@ -1255,6 +1286,7 @@ function initChandasFilters() {
 
 function renderChandasList() {
   const q = $('chandas-search').value.trim().toLowerCase();
+  const qFuzzy = fuzzySearchNorm(q);
   const cat = $('chandas-category').value;
   const mood = $('chandas-mood').value;
   const st = getActiveStanza();
@@ -1265,7 +1297,7 @@ function renderChandasList() {
     if (mood !== 'all' && !(c.moods || []).includes(mood)) return false;
     if (!q) return true;
     const hay = `${c.name} ${c.deva} ${c.telugu} ${c.syllablesPerPada} ${c.ganaFormula} ${c.description}`.toLowerCase();
-    return hay.includes(q);
+    return hay.includes(q) || (qFuzzy && fuzzySearchNorm(hay).includes(qFuzzy));
   });
 
   const listEl = $('chandas-list');
@@ -1277,10 +1309,13 @@ function renderChandasList() {
   listEl.innerHTML = filtered.map(c => {
     const selected = st && !isBhajanMode(st) && c.id === activeChandas.id ? 'selected' : '';
     const patDisplay = c.patterns.length ? formatPatternMarks(c.patterns[0]) : c.ganaFormula;
+    const sylBadge = typeof c.syllablesPerPada === 'string'
+      ? c.syllablesPerPada
+      : `${c.syllablesPerPada} syl`;
     return `<div class="chandas-item ${selected}" data-select-chandas="${c.id}">
       <div class="chandas-item-head">
         <span class="chandas-item-name">${escapeHtml(c.name)}</span>
-        <span class="chandas-item-syl">${escapeHtml(String(c.syllablesPerPada))}${c.type === 'matravrtta' ? '' : ' syl'}</span>
+        <span class="chandas-item-syl">${escapeHtml(sylBadge)}</span>
       </div>
       <div class="chandas-item-deva">${escapeHtml(c.deva)} • ${escapeHtml(c.telugu)}</div>
       <div class="chandas-item-pat">${escapeHtml(patDisplay)}</div>
@@ -1293,10 +1328,12 @@ function renderChandasList() {
       const id = el.dataset.selectChandas;
       const current = getActiveStanza();
       if (!current) return;
+      const prevCount = current.mode === 'chandas' ? getChandasPadaCount(getActiveChandas()) : 0;
       const wasBhajan = current.mode === 'bhajan';
       current.mode = 'chandas';
       current.chandasId = id;
-      if (wasBhajan) {
+      const nextCount = getChandasPadaCount(getActiveChandas());
+      if (wasBhajan || prevCount !== nextCount) {
         stopTalaPulse();
         buildLineEditors();
       }
@@ -1395,6 +1432,7 @@ function applyTuneToActiveStanza(tune, preserveExistingLyrics = true) {
 
 function renderTunesList() {
   const q = $('tune-search').value.trim().toLowerCase();
+  const qFuzzy = fuzzySearchNorm(q);
   const st = getActiveStanza();
   const activeTune = getActiveTune();
 
@@ -1402,7 +1440,7 @@ function renderTunesList() {
     if (!q) return true;
     const tala = getTalaById(t.talaId);
     const hay = `${t.name} ${t.deva} ${t.telugu} ${t.raga} ${tala.name} ${t.description} ${t.lines.map(l => l.ref).join(' ')}`.toLowerCase();
-    return hay.includes(q);
+    return hay.includes(q) || (qFuzzy && fuzzySearchNorm(hay).includes(qFuzzy));
   });
 
   const listEl = $('tunes-list');
@@ -1887,12 +1925,8 @@ function bindEvents() {
       showToast('No built-in example for this meter yet.');
       return;
     }
-    st.padas = [
-      ch.example[0] || '',
-      ch.example[1] || '',
-      ch.example[2] || '',
-      ch.example[3] || ''
-    ];
+    const pCount = getChandasPadaCount(ch);
+    st.padas = Array.from({ length: pCount }, (_, i) => ch.example[i] || '');
     buildLineEditors();
     renderAllForActiveStanza();
     scheduleAutoSave();
