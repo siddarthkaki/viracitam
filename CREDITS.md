@@ -9,5 +9,5 @@ All code and compiled data in **Viracitam** are distributed under the **MIT Lice
 - **Classical Chandas & Prosody** (*Chandaḥśāstra* of Piṅgala, *Vṛttaratnākara* of Kedārabhaṭṭa, *Chandomañjarī* of Gaṅgādāsa, *Suvṛttatilaka* of Kṣemendra for meter–rasa conventions, and Telugu *Candassu* tradition for Telugu-Sanskrit vṛttas) — Public Domain.
 - **Classical Example Verses & Traditional Bhajan Tunes** (Kālidāsa's *Meghadūta*, Bhartṛhari's *Nītiśataka*, Ādi Śaṅkarācārya's *Saundaryalaharī* & *Bhaja Govindam*, *Sarasvatī Vandanā*, *Gaṇeśa Prārthanā*, *Mahiṣāsuramardinī Stotram*, *Madhurāṣṭakam*, *Raghupati Rāghava*) — traditional Public Domain works.
 
-## Typography
-- **Noto Serif**, **Noto Sans**, **JetBrains Mono**, **Noto Serif Devanagari**, and **Noto Serif Telugu** — loaded via Google Fonts under the **SIL Open Font License 1.1 (OFL-1.1)**.
+## Typography (Self-Hosted)
+- **Noto Serif**, **Noto Sans**, **JetBrains Mono**, **Noto Serif Devanagari**, and **Noto Serif Telugu** — self-hosted locally in `fonts/` (`fonts/fonts.css`) under the **SIL Open Font License 1.1 (OFL-1.1)** (see [fonts/OFL-1.1.txt](fonts/OFL-1.1.txt)), requiring zero external font requests.
