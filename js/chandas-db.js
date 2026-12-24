@@ -5,13 +5,46 @@
 
 import { ganasToPattern, patternToGanas, scanPada } from './prosody.js';
 
+export const CHANDAS_FAMILIES = {
+  6:  { name: 'Gāyatrī',    deva: 'गायत्री' },
+  7:  { name: 'Uṣṇik',      deva: 'उष्णिक्' },
+  8:  { name: 'Anuṣṭubh',   deva: 'अनुष्टुभ्' },
+  9:  { name: 'Bṛhatī',     deva: 'बृहती' },
+  10: { name: 'Paṅkti',     deva: 'पङ्क्तिः' },
+  11: { name: 'Triṣṭubh',   deva: 'त्रिष्टुभ्' },
+  12: { name: 'Jagatī',     deva: 'जगती' },
+  13: { name: 'Atijagatī',  deva: 'अतिजगती' },
+  14: { name: 'Śakvarī',    deva: 'शक्वरी' },
+  15: { name: 'Atiśakvarī', deva: 'अतिशक्वरी' },
+  16: { name: 'Aṣṭi',       deva: 'अष्टिः' },
+  17: { name: 'Atyaṣṭi',    deva: 'अत्यष्टिः' },
+  18: { name: 'Dhṛti',      deva: 'धृतिः' },
+  19: { name: 'Atidhṛti',   deva: 'अतिधृतिः' },
+  20: { name: 'Kṛti',       deva: 'कृतिः' },
+  21: { name: 'Prakṛti',    deva: 'प्रकृतिः' },
+  22: { name: 'Ākṛti',      deva: 'आकृतिः' },
+  23: { name: 'Vikṛti',     deva: 'विकृतिः' },
+  24: { name: 'Saṁkṛti',    deva: 'सङ्कृतिः' },
+  25: { name: 'Abhikṛti',   deva: 'अभिकृतिः' },
+  26: { name: 'Utkṛti',     deva: 'उत्कृतिः' }
+};
+
+export function getChandasFamily(chandas) {
+  if (!chandas) return null;
+  if (chandas.type === 'matravrtta') return { name: 'Mātrāvṛtta', deva: 'मात्रावृत्तम्' };
+  if (chandas.type === 'ardhasama') return { name: 'Ardhasamavṛtta', deva: 'अर्धसमवृत्तम्' };
+  if (typeof chandas.syllablesPerPada === 'number' && CHANDAS_FAMILIES[chandas.syllablesPerPada]) {
+    return CHANDAS_FAMILIES[chandas.syllablesPerPada];
+  }
+  return null;
+}
+
 export const CHANDAS_CATEGORIES = [
   { id: 'all', label: 'All Meters' },
-  { id: 'vedic', label: 'Vedic Chandas (वैदिकम्)' },
-  { id: 'anustubh', label: 'Anuṣṭubh / Śloka' },
-  { id: 'samavrtta', label: 'Samavṛtta' },
-  { id: 'ardhasama', label: 'Ardhasamavṛtta' },
-  { id: 'matravrtta', label: 'Mātrāvṛtta' },
+  { id: 'anustubh', label: 'Anuṣṭubh / Itihāsa–Purāṇa' },
+  { id: 'samavrtta', label: 'Samavṛtta (4 identical lines)' },
+  { id: 'ardhasama', label: 'Ardhasamavṛtta (odd/even pairs)' },
+  { id: 'matravrtta', label: 'Mātrāvṛtta (beat-count meters)' },
   { id: 'telugu_classic', label: 'Telugu-Sanskrit Vṛtta' },
   { id: 'custom', label: 'Custom' }
 ];
@@ -108,206 +141,27 @@ export const CHANDAS_DB = [
     ]
   },
   // -------------------------------------------------------------------------
-  // VEDIC CHANDAS (SAPTA-CHANDAS + VEDIC VARIANTS)
+  // ITIHĀSA–PURĀṆA EPIC METERS (TRIṢṬUBH & JAGATĪ)
   // -------------------------------------------------------------------------
   {
-    id: 'gayatri',
-    name: 'Gāyatrī (Vedic)',
-    deva: 'गायत्री',
-    telugu: 'గాయత్రి',
-    type: 'vedic',
-    category: 'vedic',
-    syllablesPerPada: '8×3 (24 syl)',
-    patterns: [
-      'XXXXLGLX',
-      'XXXXLGLX',
-      'XXXXLGLX'
-    ],
-    ganaFormula: '24 akṣaras (3 pādas × 8) • Vedic iambic cadence ⏑ — ⏑ ◯ (syl 5–8)',
-    yati: [],
-    moods: ['devotional', 'aphoristic'],
-    laksana: 'त्रिपादा गायत्री चतुर्विंशत्यक्षरा (८ + ८ + ८) ।',
-    description: 'First of the seven Vedic meters (Sapta-Chandas): 3 pādas of 8 syllables (24 total), typically closing each pāda with the Vedic cadence ⏑ — ⏑ ◯. Famous from Ṛgveda 1.1.1 and the Sāvitrī Gāyatrī Mantra.',
-    example: [
-      'अग्निमीळे पुरोहितं',
-      'यज्ञस्य देवमृत्विजम् ।',
-      'होतारं रत्नधातमम् ॥'
-    ]
-  },
-  {
-    id: 'ushnik',
-    name: 'Uṣṇik (Vedic)',
-    deva: 'उष्णिक् (उष्णिह्)',
-    telugu: 'ఉష్ణిక్',
-    type: 'vedic',
-    category: 'vedic',
-    syllablesPerPada: '8+8+12 (28 syl)',
-    patterns: [
-      'XXXXXXXX',
-      'XXXXXXXX',
-      'XXXXXXXXXXXX'
-    ],
-    ganaFormula: '28 akṣaras (3 pādas: 8 + 8 + 12) • Vedic akṣara meter',
-    yati: [],
-    moods: ['devotional', 'heroic'],
-    laksana: 'उष्णिक् अष्टाविंशत्यक्षरा (८ + ८ + १२) ।',
-    description: 'Second of the seven Vedic meters: 28 syllables arranged as two 8-syllable pādas followed by one 12-syllable Jagatī pāda.',
-    example: [
-      'य एक इद्विदयते',
-      'वसु मर्ताय दाशुषे ।',
-      'ईशानो अप्रतिष्कुत इन्द्रो अङ्ग ॥'
-    ]
-  },
-  {
-    id: 'kakubh',
-    name: 'Kakubh (Vedic Uṣṇik)',
-    deva: 'ककुभ्',
-    telugu: 'కకుభ్',
-    type: 'vedic',
-    category: 'vedic',
-    syllablesPerPada: '8+12+8 (28 syl)',
-    patterns: [
-      'XXXXXXXX',
-      'XXXXXXXXXXXX',
-      'XXXXXXXX'
-    ],
-    ganaFormula: '28 akṣaras (3 pādas: 8 + 12 + 8) • Vedic akṣara meter',
-    yati: [],
-    moods: ['devotional', 'lyrical'],
-    laksana: 'ककुभ् मध्ये द्वादशाक्षरा (८ + १२ + ८) ।',
-    description: 'Symmetrical Vedic 28-syllable meter placing the 12-syllable pāda in the center between two 8-syllable pādas.',
-    example: []
-  },
-  {
-    id: 'vedic-anustubh',
-    name: 'Anuṣṭubh (Vedic)',
-    deva: 'वैदिक-अनुष्टुभ्',
-    telugu: 'వైదిక అనుష్టుప్',
-    type: 'vedic',
-    category: 'vedic',
-    syllablesPerPada: '8×4 (32 syl)',
-    patterns: [
-      'XXXXXXXX',
-      'XXXXXXXX',
-      'XXXXXXXX',
-      'XXXXXXXX'
-    ],
-    ganaFormula: '32 akṣaras (4 pādas × 8) • Free Vedic akṣara cadence',
-    yati: [],
-    moods: ['devotional', 'narrative', 'aphoristic'],
-    laksana: 'चतुष्पादा वैदिकानुष्टुब् द्वात्रिंशदक्षरा (८ × ४) ।',
-    description: 'Third of the seven Vedic meters (Puruṣa Sūkta, Ṛgveda hymns): 4 pādas of 8 syllables (32 total) without the later classical Pathyā/Vipulā restrictions.',
-    example: [
-      'सहस्रशीर्षा पुरुषः',
-      'सहस्राक्षः सहस्रपात् ।',
-      'स भूमिं विश्वतो वृत्वा',
-      'अत्यतिष्ठद्दशाङ्गुलम् ॥'
-    ]
-  },
-  {
-    id: 'brhati',
-    name: 'Bṛhatī (Vedic)',
-    deva: 'बृहती',
-    telugu: 'బృహతి',
-    type: 'vedic',
-    category: 'vedic',
-    syllablesPerPada: '8+8+12+8 (36 syl)',
-    patterns: [
-      'XXXXXXXX',
-      'XXXXXXXX',
-      'XXXXXXXXXXXX',
-      'XXXXXXXX'
-    ],
-    ganaFormula: '36 akṣaras (4 pādas: 8 + 8 + 12 + 8) • Vedic akṣara meter',
-    yati: [],
-    moods: ['devotional', 'heroic'],
-    laksana: 'बृहती षट्त्रिंशदक्षरा तृतीये द्वादश (८ + ८ + १२ + ८) ।',
-    description: 'Fourth of the seven Vedic meters: 36 syllables in 4 pādas (8 + 8 + 12 + 8), with an expansive 12-syllable third pāda.',
-    example: []
-  },
-  {
-    id: 'pankti',
-    name: 'Paṅkti (Vedic)',
-    deva: 'पङ्क्तिः',
-    telugu: 'పంక్తి',
-    type: 'vedic',
-    category: 'vedic',
-    syllablesPerPada: '8×5 (40 syl)',
-    patterns: [
-      'XXXXXXXX',
-      'XXXXXXXX',
-      'XXXXXXXX',
-      'XXXXXXXX',
-      'XXXXXXXX'
-    ],
-    ganaFormula: '40 akṣaras (5 pādas × 8) • Vedic akṣara meter',
-    yati: [],
-    moods: ['devotional', 'narrative'],
-    laksana: 'पञ्चपादा पङ्क्तिश्चत्वारिंशदक्षरा (८ × ५) ।',
-    description: 'Fifth of the seven Vedic meters: 5 pādas of 8 syllables each (40 syllables total).',
-    example: []
-  },
-  {
-    id: 'satobrhati',
-    name: 'Satobṛhatī (Vedic)',
-    deva: 'सतोबृहती',
-    telugu: 'సతోబృహతి',
-    type: 'vedic',
-    category: 'vedic',
-    syllablesPerPada: '12+8+12+8 (40 syl)',
-    patterns: [
-      'XXXXXXXXXXXX',
-      'XXXXXXXX',
-      'XXXXXXXXXXXX',
-      'XXXXXXXX'
-    ],
-    ganaFormula: '40 akṣaras (4 pādas: 12 + 8 + 12 + 8) • Vedic akṣara meter',
-    yati: [],
-    moods: ['devotional', 'lyrical'],
-    laksana: 'सतोबृहती (१२ + ८ + १२ + ८ = ४० अक्षराणि) ।',
-    description: 'Alternating Vedic 40-syllable meter pairing 12-syllable odd pādas with 8-syllable even pādas (often paired with Bṛhatī in Pragātha hymns).',
-    example: []
-  },
-  {
-    id: 'virat',
-    name: 'Virāṭ / Virāj (Vedic)',
-    deva: 'विराट् (विराज्)',
-    telugu: 'విరాట్',
-    type: 'vedic',
-    category: 'vedic',
-    syllablesPerPada: '10×4 (40 syl)',
-    patterns: [
-      'XXXXXXXXXX',
-      'XXXXXXXXXX',
-      'XXXXXXXXXX',
-      'XXXXXXXXXX'
-    ],
-    ganaFormula: '40 akṣaras (4 pādas × 10) • Vedic akṣara meter',
-    yati: [5],
-    moods: ['devotional', 'aphoristic'],
-    laksana: 'दशाक्षरपादा विराट् (१० × ४ = ४० अक्षराणि) ।',
-    description: 'Vedic 40-syllable meter built on four balanced 10-syllable pādas with a central pause at 5.',
-    example: []
-  },
-  {
     id: 'tristubh',
-    name: 'Triṣṭubh (Vedic / Epic)',
+    name: 'Triṣṭubh (Itihāsa / Purāṇa)',
     deva: 'त्रिष्टुभ् (त्रिष्टुप्)',
     telugu: 'త్రిష్టుప్',
-    type: 'vedic',
-    category: 'vedic',
-    syllablesPerPada: '11×4 (44 syl)',
+    type: 'samavrtta',
+    category: 'anustubh',
+    syllablesPerPada: 11,
     patterns: [
       'XXXXXXXGLGX',
       'XXXXXXXGLGX',
       'XXXXXXXGLGX',
       'XXXXXXXGLGX'
     ],
-    ganaFormula: '44 akṣaras (4 × 11) • Flexible opening + cadence — ⏑ — ◯ (syl 8–11)',
+    ganaFormula: '11 akṣaras/pāda • Flexible opening + cadence — ⏑ — ◯ (syl 8–11)',
     yati: [4],
     moods: ['devotional', 'heroic', 'narrative', 'aphoristic'],
     laksana: 'एकादशाक्षरः पादस्त्रिष्टुब् भवति (११ × ४ = ४४ अक्षराणि) ।',
-    description: 'Sixth of the seven Vedic meters & premier Epic meter (Ṛgveda, Upaniṣads, Bhagavadgītā Ch. 11). Flexible opening with caesura at 4 or 5 and signature cadence — ⏑ — ◯ on syllables 8–11. Parent family of Indravajrā, Upendravajrā, and Upajāti.',
+    description: 'Classic 11-syllable Itihāsa–Purāṇa meter (Mahābhārata, Bhagavadgītā Ch. 11, Rāmāyaṇa, Bhāgavata Purāṇa). Flexible opening with caesura at 4 or 5 and signature cadence — ⏑ — ◯ on syllables 8–11. Parent family of Indravajrā, Upendravajrā, and Upajāti.',
     example: [
       'त्वमादिदेवः पुरुषः पुराणः',
       'त्वमस्य विश्वस्य परं निधानम् ।',
@@ -317,50 +171,29 @@ export const CHANDAS_DB = [
   },
   {
     id: 'jagati',
-    name: 'Jagatī (Vedic / Epic)',
+    name: 'Jagatī (Itihāsa / Purāṇa)',
     deva: 'जगती',
     telugu: 'జగతి',
-    type: 'vedic',
-    category: 'vedic',
-    syllablesPerPada: '12×4 (48 syl)',
+    type: 'samavrtta',
+    category: 'anustubh',
+    syllablesPerPada: 12,
     patterns: [
       'XXXXXXXGLGLX',
       'XXXXXXXGLGLX',
       'XXXXXXXGLGLX',
       'XXXXXXXGLGLX'
     ],
-    ganaFormula: '48 akṣaras (4 × 12) • Flexible opening + cadence — ⏑ — ⏑ ◯ (syl 8–12)',
+    ganaFormula: '12 akṣaras/pāda • Flexible opening + cadence — ⏑ — ⏑ ◯ (syl 8–12)',
     yati: [5],
     moods: ['devotional', 'narrative', 'lyrical'],
     laksana: 'द्वादशाक्षरः पादो जगती (१२ × ४ = ४८ अक्षराणि) ।',
-    description: 'Seventh of the seven Vedic meters (48 syllables total) with signature cadence — ⏑ — ⏑ ◯ on syllables 8–12. Parent family of Vaṁśastha and Indravaṁśā.',
+    description: 'Classic 12-syllable Itihāsa–Purāṇa meter (Mahābhārata, Rāmāyaṇa, Purāṇas) with signature cadence — ⏑ — ⏑ ◯ on syllables 8–12. Parent family of Vaṁśastha and Indravaṁśā.',
     example: [
       'श्रियः कुरूणामधिपस्य पालनीं',
       'प्रजासु वृत्तिं यमयुङ्क्त वेदितुम् ।',
       'स वर्णिलिङ्गी विदितः समाययौ',
       'युधिष्ठिरं द्वैतवने वनेचरः ॥'
     ]
-  },
-  {
-    id: 'atijagati',
-    name: 'Atijagatī (Vedic Atichandas)',
-    deva: 'अतिजगती',
-    telugu: 'అతిజగతి',
-    type: 'vedic',
-    category: 'vedic',
-    syllablesPerPada: '13×4 (52 syl)',
-    patterns: [
-      'XXXXXXXXXXXXX',
-      'XXXXXXXXXXXXX',
-      'XXXXXXXXXXXXX',
-      'XXXXXXXXXXXXX'
-    ],
-    ganaFormula: '52 akṣaras (4 pādas × 13) • Vedic Atichandas',
-    yati: [6],
-    moods: ['devotional', 'heroic'],
-    laksana: 'त्रयोदशाक्षरपादा अतिजगती (१३ × ४ = ५२ अक्षराणि) ।',
-    description: 'First of the Vedic Atichandas (extended meters beyond Jagatī): 52 syllables arranged in four 13-syllable pādas.',
-    example: []
   },
 
   // -------------------------------------------------------------------------
@@ -635,10 +468,36 @@ export const CHANDAS_DB = [
     yati: [3],
     moods: ['lyrical', 'swift'],
     laksana: 'म्नौ ज्रौ गस्त्रिदशयतिः प्रहर्षिणीयम् ।',
-    description: 'Joyous, exuberant 13-syllable meter: three resonant Gurus followed by a crisp burst of four Laghus (yati at 3).',
+    description: 'Joyous, exuberant 13-syllable meter: three resonant Gurus followed by a crisp burst of four Laghus (yati at 3). Frequently closes cantos in Rāmāyaṇa and Purāṇas.',
     example: [
       'प्रहर्षं जनयति चारुगीतिरेषा'
     ]
+  }),
+  makeSamavrtta({
+    id: 'rucira',
+    name: 'Rucirā',
+    deva: 'रुचिरा',
+    telugu: 'రుచిర',
+    ganaFormula: 'ज भ स ज ग',
+    yati: [4],
+    moods: ['lyrical', 'devotional', 'narrative'],
+    laksana: 'चतुर्ग्रहैरिह रुचिरा जभौ सजौ गः ।',
+    description: 'Bright, graceful 13-syllable meter (yati at 4) frequently used in Vālmīki Rāmāyaṇa canto finales and Bhāgavata Purāṇa hymns.',
+    example: [
+      'नमामि तं रघुकुलनायकं प्रभुम्'
+    ]
+  }),
+  makeSamavrtta({
+    id: 'pramitaksara',
+    name: 'Pramitākṣarā',
+    deva: 'प्रमिताक्षरा',
+    telugu: 'ప్రమితాక్షర',
+    ganaFormula: 'स ज स स',
+    yati: [],
+    moods: ['devotional', 'swift', 'lyrical'],
+    laksana: 'प्रमिताक्षरा सजससैरुदिता ।',
+    description: 'Flowing 12-syllable meter used in Purāṇas (Bhāgavata Purāṇa) and classical stotras.',
+    example: []
   }),
   makeSamavrtta({
     id: 'vasantatilaka',
