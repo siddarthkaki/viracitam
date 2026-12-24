@@ -56,6 +56,67 @@ import { SAMPLE_COMPOSITIONS } from './sample-compositions.js';
 // ---------------------------------------------------------------------------
 const STORAGE_DRAFTS_KEY = 'viracitam.drafts.v1';
 const STORAGE_ACTIVE_KEY = 'viracitam.activeId.v1';
+const STORAGE_TUTORIAL_KEY = 'viracitam.tutorialSeen.v1';
+
+const TUTORIAL_STEPS = [
+  {
+    title: 'Welcome to विरचितम् Viracitam',
+    pos: 'center',
+    lightBackdrop: false,
+    body: `
+      <p>Your offline <strong>Sahityam Composition Studio</strong> for crafting Sanskrit &amp; Telugu-Sanskrit ślokas and devotional bhajans.</p>
+      <ul>
+        <li><strong>श्लोकः Śloka Mode:</strong> Live Guru–Laghu scansion against 30+ meters.</li>
+        <li><strong>भजनम् Bhajan Mode:</strong> Write lyrics aligned to existing bhajan melodies with a Tāla beat pulse.</li>
+      </ul>
+      <p>Let’s take a quick 4-step look around — or click <strong>Skip</strong> and reopen it anytime via the <strong>? Tour</strong> button.</p>
+    `
+  },
+  {
+    title: '1. Choose a Meter or Bhajan Tune',
+    pos: 'left',
+    lightBackdrop: true,
+    sideTab: 'chandas',
+    highlightSelector: '.sidebar-pane',
+    body: `
+      <p>Browse meters in <strong>छन्दः Meter</strong> by category, classical <em>Chandas</em> family (e.g. <code>Triṣṭubh</code>, <code>Jagatī</code>), or <strong>Mood / Rasa</strong> — or switch to <strong>भजनम् Tunes</strong> for melodic bhajan templates.</p>
+      <p>Click <strong>Load Example</strong> in the meter banner to hear and inspect a classic verse, or <strong>?</strong> anytime to open the Glossary.</p>
+    `
+  },
+  {
+    title: '2. Compose in Any Script with Live Scansion',
+    pos: 'right',
+    lightBackdrop: true,
+    highlightSelector: '.workspace-pane',
+    body: `
+      <p>Type phonetically in English (<code>En → देवनागरी</code>, <code>En → IAST</code>, <code>En → తెలుగు</code>) and press <kbd>Space</kbd> to convert each word, or type directly in Devanagari, IAST, or Telugu.</p>
+      <p>Every syllable is scanned live into <strong>Guru (—)</strong> and <strong>Laghu (⏑)</strong> beneath each pāda, with synchronized multi-script preview below.</p>
+    `
+  },
+  {
+    title: '3. Find Meter-Fitting Nouns & Verbs',
+    pos: 'left',
+    lightBackdrop: true,
+    sideTab: 'amarakosha',
+    highlightSelector: '.sidebar-pane',
+    body: `
+      <p>Search 2,000 <strong>Amarakośa</strong> noun synonyms and <strong>Kriyāpadāni</strong> poetic verbs in <strong>कोशः Lexicon</strong> by English meaning or Sanskrit word.</p>
+      <p>Click <strong>Fit Pāda</strong> (or <strong>Find Words →</strong> on any line) to filter words matching your remaining Guru–Laghu slots, then click any chip to insert it.</p>
+    `
+  },
+  {
+    title: '4. Decline, Join Sandhi & Save Your Work',
+    pos: 'top-left',
+    lightBackdrop: true,
+    sideTab: 'grammar',
+    grammarView: 'vibhakti',
+    highlightSelector: '.sidebar-pane',
+    body: `
+      <p>Open <strong>व्याकरणम् Grammar</strong> to decline any noun across all <strong>Vibhaktis</strong> (with meter-matching cells highlighted in green) or join words with the <strong>Sandhi</strong> tool.</p>
+      <p>Drafts auto-save in your browser. Use <strong>Save File</strong> (<kbd>Ctrl+S</kbd>) to download <code>.viracitam.json</code> backups, or click <strong>Browse Samples</strong> to explore classic ślokas &amp; bhajans.</p>
+    `
+  }
+];
 
 const IAST_QUICK_CHARS = ['ā', 'ī', 'ū', 'ṛ', 'ṝ', 'ḷ', 'ṃ', 'ḥ', 'ṅ', 'ñ', 'ṭ', 'ḍ', 'ṇ', 'ś', 'ṣ'];
 const MARK_QUICK_CHARS = ['।', '॥', 'ऽ', 'ॐ', 'ं', 'ः', '्', 'ం', 'ః', '్'];
@@ -111,6 +172,8 @@ const state = {
   msPreviewScript: 'devanagari',
   koshaScope: 'all',
   grammarView: 'vibhakti',
+  tourIndex: 0,
+  tourOpen: false,
   composition: null,
   drafts: [],
   lastVerification: null,
@@ -489,10 +552,10 @@ function setStanzaCompositionMode(mode) {
 
   if (mode === 'bhajan') {
     switchSidebarTab('tunes');
-    showToast(`Switched to Bhajan Tune Mode (${getActiveTune().name})`);
+    showToast(`Switched to Bhajan Mode (${getActiveTune().name})`);
   } else {
     switchSidebarTab('chandas');
-    showToast(`Switched to Chandas Mode (${getActiveChandas().name})`);
+    showToast(`Switched to Śloka Mode (${getActiveChandas().name})`);
   }
 
   renderStanzaTabs();
@@ -1920,6 +1983,84 @@ function switchSidebarTab(tabId) {
 }
 
 // ---------------------------------------------------------------------------
+// First-Time Visitor Guided Tutorial
+// ---------------------------------------------------------------------------
+function clearTourHighlight() {
+  document.querySelectorAll('.tour-highlight').forEach(el => el.classList.remove('tour-highlight'));
+}
+
+function renderTutorialStep() {
+  const step = TUTORIAL_STEPS[state.tourIndex];
+  if (!step) return;
+
+  clearTourHighlight();
+
+  if (step.sideTab) {
+    switchSidebarTab(step.sideTab);
+  }
+  if (step.grammarView) {
+    switchGrammarView(step.grammarView);
+  }
+
+  $('tour-step-badge').textContent = `Step ${state.tourIndex + 1} of ${TUTORIAL_STEPS.length}`;
+  $('tour-title').textContent = step.title;
+  $('tour-body').innerHTML = step.body;
+
+  const card = $('tour-card');
+  card.classList.remove('tour-pos-center', 'tour-pos-left', 'tour-pos-right', 'tour-pos-top-left');
+  card.classList.add(`tour-pos-${step.pos || 'center'}`);
+
+  const backdrop = $('tour-backdrop');
+  backdrop.classList.toggle('light', Boolean(step.lightBackdrop));
+
+  if (step.highlightSelector) {
+    const target = document.querySelector(step.highlightSelector);
+    if (target) {
+      target.classList.add('tour-highlight');
+      target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
+
+  const dotsEl = $('tour-dots');
+  dotsEl.innerHTML = TUTORIAL_STEPS.map((_, idx) =>
+    `<button type="button" class="tour-dot ${idx === state.tourIndex ? 'active' : ''}" data-tour-dot="${idx}" aria-label="Go to step ${idx + 1}"></button>`
+  ).join('');
+  dotsEl.querySelectorAll('[data-tour-dot]').forEach(dot => {
+    dot.addEventListener('click', () => {
+      state.tourIndex = Number(dot.dataset.tourDot);
+      renderTutorialStep();
+    });
+  });
+
+  const isFirst = state.tourIndex === 0;
+  const isLast = state.tourIndex === TUTORIAL_STEPS.length - 1;
+  $('btn-tour-prev').classList.toggle('hidden', isFirst);
+  $('btn-tour-sample').classList.toggle('hidden', !isLast);
+  $('btn-tour-next').textContent = isLast ? 'Start Composing ✓' : 'Next →';
+}
+
+function openTutorial(startIdx = 0) {
+  state.tourIndex = Math.max(0, Math.min(startIdx, TUTORIAL_STEPS.length - 1));
+  state.tourOpen = true;
+  $('tutorial-overlay').classList.remove('hidden');
+  renderTutorialStep();
+}
+
+function closeTutorial({ restoreMeterTab = true } = {}) {
+  state.tourOpen = false;
+  clearTourHighlight();
+  $('tutorial-overlay').classList.add('hidden');
+  try {
+    localStorage.setItem(STORAGE_TUTORIAL_KEY, '1');
+  } catch (_) {
+    // Ignore storage errors
+  }
+  if (restoreMeterTab) {
+    switchSidebarTab('chandas');
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Modals: Drafts & Samples Library + Export
 // ---------------------------------------------------------------------------
 function openModal(id) { $(id).classList.remove('hidden'); }
@@ -2201,11 +2342,27 @@ function bindEvents() {
     if (file) handleFileUpload(file);
   });
 
-  // Keyboard shortcut Ctrl+S / Cmd+S -> Save File
+  // Keyboard shortcut Ctrl+S / Cmd+S -> Save File, plus tutorial keyboard nav
   window.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
       e.preventDefault();
       saveCompositionToFile();
+      return;
+    }
+    if (state.tourOpen) {
+      if (e.key === 'Escape') {
+        closeTutorial();
+      } else if (e.key === 'ArrowRight') {
+        if (state.tourIndex < TUTORIAL_STEPS.length - 1) {
+          state.tourIndex++;
+          renderTutorialStep();
+        } else {
+          closeTutorial();
+        }
+      } else if (e.key === 'ArrowLeft' && state.tourIndex > 0) {
+        state.tourIndex--;
+        renderTutorialStep();
+      }
     }
   });
 
@@ -2460,6 +2617,34 @@ function bindEvents() {
     el.addEventListener('click', () => closeModal(el.dataset.close));
   });
 
+  // Guided tutorial controls
+  $('btn-tour-topbar')?.addEventListener('click', () => openTutorial(0));
+  $('btn-replay-tour')?.addEventListener('click', () => openTutorial(0));
+  $('btn-tour-close')?.addEventListener('click', () => closeTutorial());
+  $('btn-tour-skip')?.addEventListener('click', () => closeTutorial());
+  $('tour-backdrop')?.addEventListener('click', () => {
+    if (state.tourIndex === 0) closeTutorial();
+  });
+  $('btn-tour-prev')?.addEventListener('click', () => {
+    if (state.tourIndex > 0) {
+      state.tourIndex--;
+      renderTutorialStep();
+    }
+  });
+  $('btn-tour-next')?.addEventListener('click', () => {
+    if (state.tourIndex < TUTORIAL_STEPS.length - 1) {
+      state.tourIndex++;
+      renderTutorialStep();
+    } else {
+      closeTutorial();
+    }
+  });
+  $('btn-tour-sample')?.addEventListener('click', () => {
+    closeTutorial();
+    renderLibraryModal();
+    openModal('library-modal');
+  });
+
   // Export options
   ['exp-deva', 'exp-iast', 'exp-telugu', 'exp-scansion', 'exp-meaning'].forEach(id => {
     $(id).addEventListener('change', refreshExportPreview);
@@ -2512,6 +2697,17 @@ async function init() {
   renderAmarakoshaResults();
   if (koshaStats?.loaded) {
     updateKoshaSearchPlaceholder();
+  }
+
+  // Launch guided tour once for first-time visitors
+  let tutorialSeen = false;
+  try {
+    tutorialSeen = Boolean(localStorage.getItem(STORAGE_TUTORIAL_KEY));
+  } catch (_) {
+    tutorialSeen = true;
+  }
+  if (!tutorialSeen && !existing) {
+    setTimeout(() => openTutorial(0), 220);
   }
 }
 

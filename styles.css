@@ -2113,3 +2113,204 @@ kbd {
   color: var(--ink-secondary);
   text-align: right;
 }
+
+/* --------------------------------------------------------------------------
+   First-Time Visitor Guided Tutorial
+   -------------------------------------------------------------------------- */
+.tour-replay-card {
+  background: var(--gold-soft);
+  border-color: #e4ca8f;
+}
+.tour-replay-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tour-replay-row strong {
+  font-size: 13px;
+  color: var(--ink-primary);
+}
+.tour-replay-sub {
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+  margin-top: 1px;
+}
+
+.tour-overlay {
+  /* Non-positioned wrapper so backdrop (74), highlight (76), and card (80) share the root stacking context */
+  pointer-events: none;
+}
+
+.tour-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 74;
+  background: rgba(35, 28, 21, 0.34);
+  backdrop-filter: blur(1.5px);
+  pointer-events: auto;
+  transition: opacity 0.2s;
+}
+.tour-backdrop.light {
+  background: rgba(35, 28, 21, 0.12);
+  backdrop-filter: none;
+  pointer-events: none;
+}
+
+.tour-card {
+  position: fixed;
+  z-index: 80;
+  width: min(440px, 92vw);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-top: 4px solid var(--accent);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 18px 46px rgba(35, 28, 21, 0.26);
+  padding: 16px 18px 14px;
+  pointer-events: auto;
+  transition: left 0.22s ease, right 0.22s ease, top 0.22s ease, bottom 0.22s ease, transform 0.22s ease;
+}
+
+.tour-card.tour-pos-center {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.tour-card.tour-pos-left {
+  bottom: 24px;
+  left: 24px;
+  top: auto;
+  right: auto;
+  transform: none;
+}
+.tour-card.tour-pos-right {
+  bottom: 24px;
+  right: 24px;
+  top: auto;
+  left: auto;
+  transform: none;
+}
+.tour-card.tour-pos-top-left {
+  top: 84px;
+  left: 24px;
+  bottom: auto;
+  right: auto;
+  transform: none;
+}
+
+@media (max-width: 960px) {
+  .tour-card.tour-pos-left,
+  .tour-card.tour-pos-right {
+    left: 50%;
+    right: auto;
+    bottom: 16px;
+    top: auto;
+    transform: translateX(-50%);
+  }
+  .tour-card.tour-pos-top-left {
+    left: 50%;
+    right: auto;
+    top: 76px;
+    bottom: auto;
+    transform: translateX(-50%);
+  }
+}
+
+.tour-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.tour-step-badge {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.tour-title {
+  margin: 0 0 8px;
+  font-family: var(--font-serif);
+  font-size: 21px;
+  line-height: 1.25;
+  color: var(--ink-primary);
+}
+
+.tour-body {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+.tour-body p {
+  margin: 0 0 8px;
+}
+.tour-body p:last-child {
+  margin-bottom: 0;
+}
+.tour-body ul {
+  margin: 4px 0 6px;
+  padding-left: 18px;
+}
+.tour-body li {
+  margin-bottom: 4px;
+}
+.tour-body code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 4px;
+  color: var(--ink-primary);
+}
+
+.tour-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 12px 0 10px;
+}
+
+.tour-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: none;
+  padding: 0;
+  background: var(--border-strong);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.tour-dot.active {
+  width: 22px;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.tour-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.tour-nav-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tour-highlight {
+  position: relative;
+  z-index: 76 !important;
+  box-shadow: 0 0 0 3px var(--gold), 0 10px 28px rgba(181, 131, 31, 0.25) !important;
+  border-radius: var(--radius-md);
+}

@@ -2,7 +2,7 @@
 
 **Live App:** https://siddarthkaki.github.io/viracitam/
 
-**Viracitam** is a **100% client-side, zero-dependency, MIT-licensed** Sanskrit & Telugu-Sanskrit śloka and bhajan composition studio with real-time **Chandas (prosody) verification**, an interactive **Guru-Laghu template**, **Bhajan Tune Mode** with reference-aligned singability & Tāla pulse, a meter-aware **Lexicon** (**24-Varga Amarakośa nouns** + **Kriyāpadāni poetic verbs**), interactive **Grammar tools** (**Vibhakti declension table** + **Pāṇinian Sandhi joiner**), multi-script writing (**Devanagari**, **IAST**, **Telugu Lipi**, and **English phonetic → Devanagari / IAST / Telugu**), and full file save/reload support.
+**Viracitam** is a **100% client-side, zero-dependency, MIT-licensed** Sanskrit & Telugu-Sanskrit śloka and bhajan composition studio with real-time **Chandas (prosody) verification** (**Śloka Mode**), an interactive **Guru-Laghu template**, **Bhajan Mode** with reference-aligned singability & Tāla pulse, a meter-aware **Lexicon** (**24-Varga Amarakośa nouns** + **Kriyāpadāni poetic verbs**), interactive **Grammar tools** (**Vibhakti declension table** + **Pāṇinian Sandhi joiner**), multi-script writing (**Devanagari**, **IAST**, **Telugu Lipi**, and **English phonetic → Devanagari / IAST / Telugu**), and full file save/reload support.
 
 ## Quick Start (Local)
 
@@ -24,7 +24,7 @@ Because Viracitam runs entirely in the browser with no backend server or build s
   - Displays classical Chandas family (*Jāti*) tags (e.g. `Triṣṭubh • 11 syl`, `Jagatī • 12 syl`, `Atyaṣṭi • 17 syl`), plain-English category descriptions, Mood / Rasa filtering (based on Kṣemendra’s *Suvṛttatilaka*), meter auto-detection, and a custom Guru-Laghu / gaṇa template builder.
 - **Live Guru-Laghu Scansion & Verification**
   - Visual syllable-by-syllable alignment directly beneath every pāda, with trika gaṇas (`य म त र ज भ न स`), yati (caesura) dividers, cross-word conjunct cluster (*saṁyoga*) detection, and toggleable *pādānta-guru*.
-- **Bhajan Tune Mode (Non-Chandas / Melodic Dhun Composition)**
+- **Bhajan Mode (Melodic Tune / Dhun Composition)**
   - Compose new Sanskrit or Telugu devotional lyrics to existing bhajan tunes (*Acyutaṁ Keśavam*, *Ayi Giri Nandini*, *Bhaja Govindam*, *Raghupati Rāghava*, *Gaṇeśa Pañcaratnam*, *Madhurāṣṭakam*, *Carnatic / Telugu Kīrtana*), or paste **any existing bhajan's lyrics** to extract a reusable custom tune template.
   - Aligns your new syllables directly beneath the original reference tune syllables, scores **mātrā & melodic singability**, supports editable sections (*Pallavi*, *Anupallavi*, *Caraṇam*) and arbitrary line counts, and includes a built-in **Web Audio Tāla Beat Pulse**.
 - **Meter-Aware Lexicon (`कोशः Lexicon` — Amarakośa Nouns & Kriyāpadāni Verbs)**

@@ -49,6 +49,9 @@
       <button id="btn-export" class="btn btn-outline" title="Export formatted shlokas with scansion">
         <span>⤓</span> Export
       </button>
+      <button id="btn-tour-topbar" class="btn btn-ghost" title="Replay the interactive quick tour">
+        <span>?</span> Tour
+      </button>
     </div>
   </header>
 
@@ -61,8 +64,8 @@
         <input id="comp-title" class="comp-title-input" type="text" placeholder="Composition Title (e.g. शिवस्तुतिः / Śiva Stuti / Bhajan)" aria-label="Composition Title" />
         <input id="comp-author" class="comp-author-input" type="text" placeholder="Composer / Author" aria-label="Composer or Author" />
         <div class="comp-mode-switch" role="tablist" aria-label="Stanza Composition Mode">
-          <button id="btn-mode-chandas" class="comp-mode-btn active" data-comp-mode="chandas" title="Compose in strict classical Chandas meter">छन्दः Chandas</button>
-          <button id="btn-mode-bhajan" class="comp-mode-btn" data-comp-mode="bhajan" title="Compose lyrics to an existing bhajan tune / tāla">भजनम् Bhajan Tune</button>
+          <button id="btn-mode-chandas" class="comp-mode-btn active" data-comp-mode="chandas" title="Compose a metered śloka, stotra, or verse in Chandas">श्लोकः Śloka</button>
+          <button id="btn-mode-bhajan" class="comp-mode-btn" data-comp-mode="bhajan" title="Compose lyrics to an existing bhajan tune / tāla">भजनम् Bhajan</button>
         </div>
       </div>
 
@@ -398,6 +401,16 @@
       <!-- TAB 5: Guide, Glossary & Prosody Reference -->
       <div id="side-guide" class="side-panel">
         <div class="guide-content">
+          <div class="guide-section tour-replay-card">
+            <div class="tour-replay-row">
+              <div>
+                <strong>Quick Interactive Tour</strong>
+                <div class="tour-replay-sub">5-step walkthrough of meters, scripts, lexicon &amp; grammar.</div>
+              </div>
+              <button type="button" id="btn-replay-tour" class="btn btn-sm btn-outline">▶ Start Tour</button>
+            </div>
+          </div>
+
           <div class="guide-section" id="glossary-section">
             <h3>Glossary of Sanskrit &amp; Music Terms</h3>
             <input id="glossary-search" class="search-input" type="search" placeholder="Look up a term (e.g. samavrtta, yati, gana, matra, pallavi)…" />
@@ -526,6 +539,28 @@
           <button id="btn-copy-export" class="btn btn-outline">Copy Text</button>
           <button id="btn-download-md" class="btn btn-primary">Download .md</button>
           <button id="btn-download-txt" class="btn btn-outline">Download .txt</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- First-Time Visitor Interactive Tutorial -->
+  <div id="tutorial-overlay" class="tour-overlay hidden" role="dialog" aria-modal="false" aria-labelledby="tour-title">
+    <div id="tour-backdrop" class="tour-backdrop"></div>
+    <div id="tour-card" class="tour-card tour-pos-center">
+      <div class="tour-header">
+        <span id="tour-step-badge" class="tour-step-badge">Step 1 of 5</span>
+        <button type="button" id="btn-tour-close" class="modal-close" aria-label="Skip tutorial" title="Skip tutorial (Esc)">✕</button>
+      </div>
+      <h2 id="tour-title" class="tour-title"></h2>
+      <div id="tour-body" class="tour-body"></div>
+      <div id="tour-dots" class="tour-dots" aria-label="Tutorial progress"></div>
+      <div class="tour-footer">
+        <button type="button" id="btn-tour-skip" class="btn btn-sm btn-ghost">Skip</button>
+        <div class="tour-nav-btns">
+          <button type="button" id="btn-tour-prev" class="btn btn-sm btn-outline">← Back</button>
+          <button type="button" id="btn-tour-sample" class="btn btn-sm btn-outline hidden">📚 Browse Samples</button>
+          <button type="button" id="btn-tour-next" class="btn btn-sm btn-primary">Next →</button>
         </div>
       </div>
     </div>
