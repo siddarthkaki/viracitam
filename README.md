@@ -1,6 +1,6 @@
-# विरचितम् • Viracitam
+# विरचितम् • Viracitam — Sahityam Composition Studio
 
-**Viracitam** is a **100% client-side, zero-dependency, MIT-licensed** Sanskrit & Telugu-Sanskrit śloka and bhajan composition studio with real-time **Chandas (prosody) verification**, an interactive **Guru-Laghu template**, **Bhajan Tune Mode** with reference-aligned singability & Tāla pulse, a clean **24-Varga Amarakośa lexicon** (2,000 synonyms across all 3 Kāṇḍas), multi-script writing (**Devanagari**, **IAST**, **Telugu Lipi**, and **English phonetic → Devanagari / IAST / Telugu**), and full file save/reload support.
+**Viracitam** is a **100% client-side, zero-dependency, MIT-licensed** Sanskrit & Telugu-Sanskrit śloka and bhajan composition studio with real-time **Chandas (prosody) verification**, an interactive **Guru-Laghu template**, **Bhajan Tune Mode** with reference-aligned singability & Tāla pulse, a meter-aware **Lexicon** (**24-Varga Amarakośa nouns** + **Kriyāpadāni poetic verbs**), interactive **Grammar tools** (**Vibhakti declension table** + **Pāṇinian Sandhi joiner**), multi-script writing (**Devanagari**, **IAST**, **Telugu Lipi**, and **English phonetic → Devanagari / IAST / Telugu**), and full file save/reload support.
 
 ## Quick Start (Local)
 
@@ -18,15 +18,22 @@ Because Viracitam runs entirely in the browser with no backend server or build s
 ## Features
 
 - **Chandas Selector & Advisor (30+ Meters + Custom Builder)**
-  - Covers *Anuṣṭubh* (with *Pathyā* & *Vipulā* rules), *Samavṛttas* (*Indravajrā*, *Upendravajrā*, *Upajāti*, *Vaṁśastha*, *Bhujaṅgaprayāta*, *Drutavilambita*, *Toṭaka*, *Vasantatilakā*, *Mālinī*, *Pañcacāmara*, *Śikhariṇī*, *Mandākrāntā*, *Pṛthvī*, *Hariṇī*, *Śārdūlavikrīḍita*, *Sragdharā*, etc.), *Ardhasamavṛttas* (*Puṣpitāgrā*, *Viyoginī*, *Aparavaktra*), *Mātrāvṛttas* (*Āryā*, *Gīti*), and classic *Telugu-Sanskrit Vṛttas* (*Utpalamālā*, *Campakamālā*, *Mattebhavikrīḍita*).
-  - Filter by category or poetic mood (*rasa*), auto-detect the closest meter from typed text, or define a custom Guru-Laghu / gaṇa template.
+  - Covers *Itihāsa–Purāṇa* meters (*Anuṣṭubh* with *Pathyā* & *Vipulā* rules, *Triṣṭubh*, *Jagatī*), *Samavṛttas* (*Indravajrā*, *Upendravajrā*, *Upajāti*, *Vaṁśastha*, *Bhujaṅgaprayāta*, *Drutavilambita*, *Toṭaka*, *Vasantatilakā*, *Mālinī*, *Pañcacāmara*, *Śikhariṇī*, *Mandākrāntā*, *Pṛthvī*, *Hariṇī*, *Śārdūlavikrīḍita*, *Sragdharā*, etc.), *Ardhasamavṛttas* (*Puṣpitāgrā*, *Viyoginī*, *Aparavaktra*), *Mātrāvṛttas* (*Āryā*, *Gīti*), and classic *Telugu-Sanskrit Vṛttas* (*Utpalamālā*, *Campakamālā*, *Mattebhavikrīḍita*).
+  - Displays classical Chandas family (*Jāti*) tags (e.g. `Triṣṭubh • 11 syl`, `Jagatī • 12 syl`, `Atyaṣṭi • 17 syl`), plain-English category descriptions, Mood / Rasa filtering (based on Kṣemendra’s *Suvṛttatilaka*), meter auto-detection, and a custom Guru-Laghu / gaṇa template builder.
 - **Live Guru-Laghu Scansion & Verification**
   - Visual syllable-by-syllable alignment directly beneath every pāda, with trika gaṇas (`य म त र ज भ न स`), yati (caesura) dividers, cross-word conjunct cluster (*saṁyoga*) detection, and toggleable *pādānta-guru*.
 - **Bhajan Tune Mode (Non-Chandas / Melodic Dhun Composition)**
   - Compose new Sanskrit or Telugu devotional lyrics to existing bhajan tunes (*Acyutaṁ Keśavam*, *Ayi Giri Nandini*, *Bhaja Govindam*, *Raghupati Rāghava*, *Gaṇeśa Pañcaratnam*, *Madhurāṣṭakam*, *Carnatic / Telugu Kīrtana*), or paste **any existing bhajan's lyrics** to extract a reusable custom tune template.
   - Aligns your new syllables directly beneath the original reference tune syllables, scores **mātrā & melodic singability**, supports editable sections (*Pallavi*, *Anupallavi*, *Caraṇam*) and arbitrary line counts, and includes a built-in **Web Audio Tāla Beat Pulse**.
-- **24-Varga Meter-Aware Amarakośa Lexicon (2,000 Words, MIT / Public Domain)**
-  - Covers all 3 Kāṇḍas & 24 Vargas with classic Amarakośa verses, crisp English glosses, clickable headwords & synonyms, casual phonetic search (`shreshtham`, `kapi`, `monkey`, `king`, `ganesha`), and one-click **"Fit Pāda"** Guru-Laghu filtering.
+- **Meter-Aware Lexicon (`कोशः Lexicon` — Amarakośa Nouns & Kriyāpadāni Verbs)**
+  - **Amarakośa Nouns:** All 3 Kāṇḍas & 24 Vargas (2,000 words) with classic Amarakośa verses, English glosses, clickable headwords & synonyms, casual phonetic search (`shreshtham`, `kapi`, `monkey`, `king`, `ganesha`), and one-click `विभक्ति` jump to declensions.
+  - **Kriyāpadāni Verbs:** 15 poetic verb groups (~180 classical forms from *Dhātupāṭha* & *Ākhyātacandrikā*, e.g. `पातु`, `अवतु`, `नमामि`, `वन्दे`, `राजते`, `जयतु`) with dhātu root, lakāra, gloss, and Guru–Laghu marks.
+  - Both nouns and verbs support one-click **"Fit Pāda"** Guru-Laghu filtering and click-to-insert into your active line.
+- **Interactive Grammar Tools (`व्याकरणम् Grammar` — Vibhakti & Sandhi)**
+  - **Vibhakti Table (Śabdarūpa):** Generates all 8 Vibhaktis × 3 Vacanas for Sanskrit nouns and pronouns across vowel stems (`-a`, `-ā`, `-i`, `-ī`, `-u`, `-ū`, `-ṛ`), consonant stems (`-in`, `-an`, `-as`, `-vat`/`-mat`, halanta), and pronouns (`अस्मद्`, `युष्मद्`, `तद्`), including Pāṇinian *ṇatva* (`रामेण`, `रामाणाम्`). Highlights declined forms that fit your active pāda’s remaining meter slots and inserts on click.
+  - **Sandhi Joiner:** Joins any two Sanskrit words across Svara, Visarga, and Vyañjana sandhi rules, displaying the Pāṇini sūtra, before/after syllable & mātrā comparison, click-to-insert, and a quick Sandhi reference sheet.
+- **Guide, Glossary & Classical Sources (`परिचयः Guide`)**
+  - Searchable glossary of Sanskrit prosody, grammar, and bhajan terms (also accessible via inline tooltips and the `?` button), phonetic typing cheat sheet, Guru–Laghu rules, Trika Gaṇas, Chandas & Rasa pairings, and classical source references.
 - **Multi-Script Local Engine (Offline-Ready)**
   - Write directly in **Devanagari**, **IAST**, or **Telugu Lipi**, or compose phonetically (**En → देवनागरी**, **En → IAST**, **En → తెలుగు**) using ITRANS/Natural or Harvard-Kyoto schemes, with natural Telugu *sunna* (`ం`) orthography and instant synchronized multi-script preview.
 - **Save Progress, Reload Files & Export**
