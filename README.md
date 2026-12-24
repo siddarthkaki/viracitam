@@ -13,10 +13,6 @@ python3 server.py
 
 Then open **http://127.0.0.1:8080** in your browser.
 
-## Deploy Anywhere (Static Hosting)
-
-Because Viracitam runs entirely in the browser with no backend server or build step, you can publish this directory directly to **GitHub Pages**, **Cloudflare Pages**, **Netlify**, or **Vercel** (publish directory `.`, no build command).
-
 ## Features
 
 - **Chandas Selector & Advisor (30+ Meters + Custom Builder)**
