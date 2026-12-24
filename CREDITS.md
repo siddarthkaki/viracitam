@@ -10,4 +10,4 @@ All code and compiled data in **Viracitam** are distributed under the **MIT Lice
 - **Classical Example Verses & Traditional Bhajan Tunes** (Kālidāsa's *Meghadūta*, Bhartṛhari's *Nītiśataka*, Ādi Śaṅkarācārya's *Saundaryalaharī* & *Bhaja Govindam*, *Sarasvatī Vandanā*, *Gaṇeśa Prārthanā*, *Mahiṣāsuramardinī Stotram*, *Madhurāṣṭakam*, *Raghupati Rāghava*) — traditional Public Domain works.
 
 ## Typography
-- **Crimson Pro**, **Inter**, **JetBrains Mono**, **Noto Serif Devanagari**, and **Noto Serif Telugu** — loaded via Google Fonts under the **SIL Open Font License 1.1 (OFL-1.1)**.
+- **Noto Serif**, **Noto Sans**, **JetBrains Mono**, **Noto Serif Devanagari**, and **Noto Serif Telugu** — loaded via Google Fonts under the **SIL Open Font License 1.1 (OFL-1.1)**.

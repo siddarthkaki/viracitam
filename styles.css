@@ -28,8 +28,8 @@
   --err: #c02626;
   --err-soft: #fdeaea;
 
-  --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-serif: 'Crimson Pro', 'Noto Serif Devanagari', 'Noto Serif Telugu', Georgia, serif;
+  --font-ui: 'Noto Sans', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Noto Serif', 'Noto Serif Devanagari', 'Noto Serif Telugu', Georgia, serif;
   --font-deva: 'Noto Serif Devanagari', 'Crimson Pro', serif;
   --font-telugu: 'Noto Serif Telugu', 'Crimson Pro', serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
