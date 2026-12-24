@@ -1994,6 +1994,7 @@ function setMobilePane(pane) {
   document.body.classList.toggle('mobile-pane-sidebar', state.mobilePane === 'sidebar');
   updateMobileNavActive();
   if (isMobileViewport()) {
+    document.querySelector('.studio-layout')?.scrollTo({ top: 0, behavior: 'instant' });
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 }

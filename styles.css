@@ -2324,13 +2324,36 @@ kbd {
 }
 
 @media (max-width: 900px) {
+  /* Lock mobile into a fixed-viewport flex app shell so Firefox/Safari
+     dynamic toolbars never make the bottom nav float or scroll up */
+  html, body {
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+  }
+
   .studio-layout {
-    padding: 10px 10px 84px;
-    gap: 12px;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    display: block;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 10px 10px 24px;
+    margin: 0;
   }
 
   /* Compact single-row mobile header with dropdown action drawer */
   .topbar {
+    position: relative;
+    top: auto;
+    flex: 0 0 auto;
     padding: 8px 12px;
     gap: 8px;
     flex-wrap: wrap;
@@ -2422,26 +2445,30 @@ kbd {
     overflow: visible;
   }
 
-  /* Fixed App-Style Bottom Navigation Bar */
+  /* Fixed-Height App-Style Bottom Navigation Bar (locked to flex shell bottom) */
   .mobile-bottom-nav {
     display: grid;
     grid-template-columns: repeat(6, 1fr);
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    align-items: center;
+    position: relative;
+    flex: 0 0 auto;
+    width: 100%;
+    height: calc(56px + env(safe-area-inset-bottom, 0px));
+    min-height: 56px;
+    max-height: calc(56px + env(safe-area-inset-bottom, 0px));
+    overflow: hidden;
     z-index: 50;
-    background: rgba(255, 253, 248, 0.97);
-    backdrop-filter: blur(12px);
+    background: var(--bg-surface);
     border-top: 1px solid var(--border-strong);
-    box-shadow: 0 -4px 16px rgba(35, 28, 21, 0.08);
+    box-shadow: 0 -2px 10px rgba(35, 28, 21, 0.08);
     padding: 4px 2px calc(4px + env(safe-area-inset-bottom, 0px));
   }
   .mob-nav-btn {
     border: none;
     background: transparent;
     color: var(--ink-secondary);
-    padding: 5px 2px 4px;
+    height: 46px;
+    padding: 2px;
     border-radius: 8px;
     display: flex;
     flex-direction: column;
@@ -2450,6 +2477,7 @@ kbd {
     gap: 1px;
     cursor: pointer;
     min-width: 0;
+    overflow: hidden;
     transition: background 0.14s, color 0.14s;
   }
   .mob-nav-top {
