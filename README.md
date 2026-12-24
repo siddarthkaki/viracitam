@@ -1,5 +1,7 @@
 # विरचितम् • Viracitam — Sahityam Composition Studio
 
+**Live App:** https://siddarthkaki.github.io/viracitam/
+
 **Viracitam** is a **100% client-side, zero-dependency, MIT-licensed** Sanskrit & Telugu-Sanskrit śloka and bhajan composition studio with real-time **Chandas (prosody) verification**, an interactive **Guru-Laghu template**, **Bhajan Tune Mode** with reference-aligned singability & Tāla pulse, a meter-aware **Lexicon** (**24-Varga Amarakośa nouns** + **Kriyāpadāni poetic verbs**), interactive **Grammar tools** (**Vibhakti declension table** + **Pāṇinian Sandhi joiner**), multi-script writing (**Devanagari**, **IAST**, **Telugu Lipi**, and **English phonetic → Devanagari / IAST / Telugu**), and full file save/reload support.
 
 ## Quick Start (Local)
