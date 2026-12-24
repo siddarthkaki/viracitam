@@ -57,6 +57,7 @@ import { SAMPLE_COMPOSITIONS } from './sample-compositions.js';
 const STORAGE_DRAFTS_KEY = 'viracitam.drafts.v1';
 const STORAGE_ACTIVE_KEY = 'viracitam.activeId.v1';
 const STORAGE_TUTORIAL_KEY = 'viracitam.tutorialSeen.v1';
+const STORAGE_SCRIPT_KEY = 'viracitam.targetScript.v1';
 
 const TUTORIAL_STEPS = [
   {
@@ -89,7 +90,7 @@ const TUTORIAL_STEPS = [
     lightBackdrop: true,
     highlightSelector: '.workspace-pane',
     body: `
-      <p>Type phonetically in English (<code>En → देवनागरी</code>, <code>En → IAST</code>, <code>En → తెలుగు</code>) and press <kbd>Space</kbd> to convert each word, or type directly in Devanagari, IAST, or Telugu.</p>
+      <p>Pick your target script (<code>देवनागरी</code>, <code>IAST</code>, or <code>తెలుగు</code>) and leave <strong>En Phonetic</strong> checked to type phonetically in English (press <kbd>Space</kbd> to convert), or uncheck it to type directly.</p>
       <p>Every syllable is scanned live into <strong>Guru (—)</strong> and <strong>Laghu (⏑)</strong> beneath each pāda, with synchronized multi-script preview below.</p>
     `
   },
@@ -119,7 +120,11 @@ const TUTORIAL_STEPS = [
 ];
 
 const IAST_QUICK_CHARS = ['ā', 'ī', 'ū', 'ṛ', 'ṝ', 'ḷ', 'ṃ', 'ḥ', 'ṅ', 'ñ', 'ṭ', 'ḍ', 'ṇ', 'ś', 'ṣ'];
-const MARK_QUICK_CHARS = ['।', '॥', 'ऽ', 'ॐ', 'ं', 'ः', '्', 'ం', 'ః', '్'];
+const SCRIPT_MARKS = {
+  devanagari: ['।', '॥', 'ऽ', 'ॐ', 'ं', 'ः', '्'],
+  iast:       ['।', '॥', '’', 'oṃ', 'ḥ', 'ṃ'],
+  telugu:     ['।', '॥', 'ऽ', 'ఓం', 'ం', 'ః', '్']
+};
 
 const GLOSSARY_TERMS = [
   { term: 'Chandas', deva: 'छन्दः', def: 'Poetic meter — the rhythmic pattern of heavy (Guru) and light (Laghu) syllables or beats (mātrās) that governs a verse.' },
@@ -151,20 +156,12 @@ const GLOSSARY_TERMS = [
   { term: 'Tāla & Sam', deva: 'तालः / समम्', def: 'Tāla is the repeating musical beat cycle (e.g. Keherwa 8 beats, Ādi 8, Dadra 6); Sam (beat 1, accented) is the focal anchor beat of each cycle.' }
 ];
 
-const MODE_CONFIG = {
-  'en-deva':   { targetScript: 'devanagari', isPhonetic: true,  label: 'En → देवनागरी' },
-  'en-iast':   { targetScript: 'iast',       isPhonetic: true,  label: 'En → IAST' },
-  'en-telugu': { targetScript: 'telugu',     isPhonetic: true,  label: 'En → తెలుగు' },
-  'deva':      { targetScript: 'devanagari', isPhonetic: false, label: 'देवनागरी' },
-  'iast':      { targetScript: 'iast',       isPhonetic: false, label: 'IAST' },
-  'telugu':    { targetScript: 'telugu',     isPhonetic: false, label: 'తెలుగు' }
-};
-
 // ---------------------------------------------------------------------------
 // Application State
 // ---------------------------------------------------------------------------
 const state = {
-  inputMode: 'en-deva',
+  targetScript: 'devanagari',
+  phoneticEnabled: true,
   phoneticScheme: 'itrans',
   allowPadanta: true,
   editingBhajanRefs: false,
@@ -516,9 +513,9 @@ function openSampleComposition(sample) {
     stanzas: sample.stanzas.map(s => normalizeStanza({ ...s, id: uid('st') }))
   };
 
-  if (sample.script === 'iast') setInputMode('en-iast');
-  else if (sample.script === 'telugu') setInputMode('en-telugu');
-  else setInputMode('en-deva');
+  if (sample.script === 'iast') setTargetScript('iast', { persist: false });
+  else if (sample.script === 'telugu') setTargetScript('telugu', { persist: false });
+  else setTargetScript('devanagari', { persist: false });
 
   setActiveComposition(copy);
   persistDraftsToStorage();
@@ -570,48 +567,73 @@ function setStanzaCompositionMode(mode) {
 }
 
 // ---------------------------------------------------------------------------
-// Input Mode & Live Phonetic Typing
+// Target Script & Live Phonetic Typing
 // ---------------------------------------------------------------------------
 function getCurrentTargetScript() {
-  return MODE_CONFIG[state.inputMode]?.targetScript || 'devanagari';
+  return state.targetScript || 'devanagari';
 }
 
 function isPhoneticMode() {
-  return Boolean(MODE_CONFIG[state.inputMode]?.isPhonetic);
+  return Boolean(state.phoneticEnabled);
 }
 
-function setInputMode(mode) {
-  if (!MODE_CONFIG[mode]) return;
-  state.inputMode = mode;
+function updateScriptUiState() {
+  const target = getCurrentTargetScript();
+  const phonetic = isPhoneticMode();
 
-  document.querySelectorAll('.mode-pill').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.mode === mode);
+  document.querySelectorAll('[data-target-script]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.targetScript === target);
   });
 
-  const phonetic = isPhoneticMode();
+  const phoneticToggle = $('toggle-phonetic');
+  if (phoneticToggle) phoneticToggle.checked = phonetic;
   $('phonetic-scheme').classList.toggle('hidden', !phonetic);
   $('phonetic-bar').classList.toggle('hidden', !phonetic);
 
-  if (mode === 'iast') {
+  if (target === 'iast' && !phonetic) {
     $('quick-chars-bar').classList.remove('hidden');
   }
 
-  const target = getCurrentTargetScript();
   document.querySelectorAll('.pada-input').forEach(inp => {
     inp.classList.remove('script-devanagari', 'script-iast', 'script-telugu');
     inp.classList.add(`script-${target}`);
   });
 
-  if (isBhajanMode()) {
-    // Re-render reference tune strips in the newly selected target script
-    buildLineEditors();
-    renderAllForActiveStanza();
-  }
+  // Sync default multi-script preview tab to active target script
+  state.msPreviewScript = target;
+  document.querySelectorAll('.ms-tab').forEach(b => {
+    b.classList.toggle('active', b.dataset.ms === target);
+  });
 
+  renderQuickMarksForScript(target);
+  if (isBhajanMode()) {
+    buildLineEditors();
+  }
+  renderAllForActiveStanza();
+  renderChandasList();
+  renderTunesList();
   renderAmarakoshaResults();
   renderVibhaktiTable();
   renderSandhiResult();
   updatePhoneticBarFromActiveInput();
+}
+
+function setTargetScript(script, { persist = true } = {}) {
+  if (!['devanagari', 'iast', 'telugu'].includes(script)) return;
+  state.targetScript = script;
+  if (persist) {
+    try {
+      localStorage.setItem(STORAGE_SCRIPT_KEY, script);
+    } catch (_) {
+      // Ignore storage errors
+    }
+  }
+  updateScriptUiState();
+}
+
+function setPhoneticEnabled(enabled) {
+  state.phoneticEnabled = Boolean(enabled);
+  updateScriptUiState();
 }
 
 function getAsciiTokenAtCaret(inputEl) {
@@ -763,7 +785,13 @@ function renderMasterTemplateRow(label, pattern, yati = []) {
   while (i < pattern.length) {
     if (!isAnustubh && i + 3 <= pattern.length && !pattern.slice(i, i + 3).includes('X')) {
       const tri = pattern.slice(i, i + 3);
-      const ganaNames = { LGG: 'य', GGG: 'म', GGL: 'त', GLG: 'र', LGL: 'ज', GLL: 'भ', LLL: 'न', LLG: 'स' };
+      const target = getCurrentTargetScript();
+      const ganaByScript = {
+        devanagari: { LGG: 'य', GGG: 'म', GGL: 'त', GLG: 'र', LGL: 'ज', GLL: 'भ', LLL: 'न', LLG: 'स' },
+        iast:       { LGG: 'ya', GGG: 'ma', GGL: 'ta', GLG: 'ra', LGL: 'ja', GLL: 'bha', LLL: 'na', LLG: 'sa' },
+        telugu:     { LGG: 'య', GGG: 'మ', GGL: 'త', GLG: 'ర', LGL: 'జ', GLL: 'భ', LLL: 'న', LLG: 'స' }
+      };
+      const ganaNames = ganaByScript[target] || ganaByScript.devanagari;
       html += `<span class="tpl-gana-group"><span class="tpl-gana-tag">${ganaNames[tri] || ''}</span>`;
       for (let k = 0; k < 3; k++) {
         const ch = pattern[i + k];
@@ -792,21 +820,40 @@ function renderMasterTemplateRow(label, pattern, yati = []) {
 
 function renderChandasBanner(verification) {
   const chandas = getActiveChandas();
+  const target = getCurrentTargetScript();
   $('active-chandas-name').textContent = chandas.name;
-  $('active-chandas-scripts').textContent = `${chandas.deva}  •  ${chandas.telugu}`;
+  const scriptEl = $('active-chandas-scripts');
+  scriptEl.className = `chandas-scripts script-${target}`;
+  if (target === 'telugu') {
+    scriptEl.textContent = chandas.telugu || '';
+  } else if (target === 'devanagari') {
+    scriptEl.textContent = chandas.deva || '';
+  } else {
+    scriptEl.textContent = '';
+  }
 
   const fam = getChandasFamily(chandas);
-  const famText = fam ? `${fam.name} (${fam.deva}) • ` : '';
+  const famNative = fam
+    ? (target === 'telugu' ? localTransliterate(fam.deva, 'devanagari', 'telugu') : (target === 'devanagari' ? fam.deva : ''))
+    : '';
+  const famText = fam ? `${fam.name}${famNative ? ` (${famNative})` : ''} • ` : '';
   const yatiText = chandas.yati && chandas.yati.length
     ? ` • Yati (caesura): ${chandas.yati.join(', ')}`
     : '';
   const unitLabel = (chandas.type === 'matravrtta' || typeof chandas.syllablesPerPada === 'string')
     ? ''
     : ' syllables/pāda';
+  const ganaDisplay = target === 'devanagari'
+    ? chandas.ganaFormula
+    : localTransliterate(chandas.ganaFormula, 'devanagari', target);
   $('active-chandas-meta').textContent =
-    `${famText}${chandas.syllablesPerPada}${unitLabel} • Gaṇas: ${chandas.ganaFormula}${yatiText}`;
+    `${famText}${chandas.syllablesPerPada}${unitLabel} • Gaṇas: ${ganaDisplay}${yatiText}`;
 
-  $('active-chandas-laksana').textContent = chandas.laksana || '';
+  const laksanaEl = $('active-chandas-laksana');
+  laksanaEl.className = `chandas-laksana script-${target}`;
+  laksanaEl.textContent = chandas.laksana
+    ? (target === 'devanagari' ? chandas.laksana : localTransliterate(chandas.laksana, 'devanagari', target))
+    : '';
 
   const tplEl = $('master-template');
   if (chandas.type === 'matravrtta') {
@@ -858,11 +905,18 @@ function renderBhajanBanner(analysis) {
   const st = getActiveStanza();
   const tune = getActiveTune();
   const tala = getTalaById(st.bhajanTalaId || tune.talaId);
+  const target = getCurrentTargetScript();
 
   $('active-tune-name').textContent = tune.name;
-  $('active-tune-scripts').textContent = tune.deva && tune.deva !== tune.name
-    ? `${tune.deva}${tune.telugu ? '  •  ' + tune.telugu : ''}`
-    : '';
+  const tuneScriptEl = $('active-tune-scripts');
+  tuneScriptEl.className = `chandas-scripts script-${target}`;
+  if (target === 'telugu') {
+    tuneScriptEl.textContent = tune.telugu && tune.telugu !== tune.name ? tune.telugu : '';
+  } else if (target === 'devanagari') {
+    tuneScriptEl.textContent = tune.deva && tune.deva !== tune.name ? tune.deva : '';
+  } else {
+    tuneScriptEl.textContent = '';
+  }
 
   const ragaPart = tune.raga ? `Rāga: ${tune.raga} • ` : '';
   $('active-tune-meta').textContent = `${ragaPart}${tala.name} • ${st.bhajanLines.length} lines • Flexible singability guide`;
@@ -1173,8 +1227,9 @@ function renderPadaScansion(padaResult, chandas) {
     }
   }
 
+  const targetScript = getCurrentTargetScript();
   ganasEl.textContent = padaResult.scanned.ganas.length
-    ? `Gaṇas: ${padaResult.scanned.ganas.map(g => g.name).join(' ')} (${padaResult.scanned.matras}m)`
+    ? `Gaṇas: ${padaResult.scanned.ganas.map(g => targetScript === 'telugu' ? g.telugu : (targetScript === 'iast' ? g.iast : g.name)).join(' ')} (${padaResult.scanned.matras}m)`
     : '';
 
   const yatiSet = new Set(padaResult.yati || []);
@@ -1424,6 +1479,7 @@ function renderChandasList() {
     return;
   }
 
+  const target = getCurrentTargetScript();
   listEl.innerHTML = filtered.map(c => {
     const selected = st && !isBhajanMode(st) && c.id === activeChandas.id ? 'selected' : '';
     const patDisplay = c.patterns.length ? formatPatternMarks(c.patterns[0]) : c.ganaFormula;
@@ -1434,12 +1490,17 @@ function renderChandasList() {
     const sylBadge = fam && c.type !== 'matravrtta' && c.type !== 'ardhasama'
       ? `${fam.name} • ${sylPart}`
       : sylPart;
+    const scriptSub = target === 'telugu'
+      ? `<div class="chandas-item-deva script-telugu">${escapeHtml(c.telugu)}</div>`
+      : (target === 'devanagari'
+          ? `<div class="chandas-item-deva">${escapeHtml(c.deva)}</div>`
+          : '');
     return `<div class="chandas-item ${selected}" data-select-chandas="${c.id}">
       <div class="chandas-item-head">
         <span class="chandas-item-name">${escapeHtml(c.name)}</span>
         <span class="chandas-item-syl">${escapeHtml(sylBadge)}</span>
       </div>
-      <div class="chandas-item-deva">${escapeHtml(c.deva)} • ${escapeHtml(c.telugu)}</div>
+      ${scriptSub}
       <div class="chandas-item-pat">${escapeHtml(patDisplay)}</div>
       <div class="chandas-item-desc">${escapeHtml(c.description)}</div>
     </div>`;
@@ -1572,16 +1633,20 @@ function renderTunesList() {
     return;
   }
 
+  const target = getCurrentTargetScript();
   listEl.innerHTML = filtered.map(t => {
     const selected = st && isBhajanMode(st) && t.id === activeTune.id ? 'selected' : '';
     const tala = getTalaById(t.talaId);
+    const nativeName = target === 'telugu' ? t.telugu : (target === 'devanagari' ? t.deva : '');
+    const subLine = nativeName ? `${nativeName} • ${t.raga || tala.name}` : (t.raga || tala.name);
+    const refPreview = t.lines[0]?.ref ? renderRefInScript(t.lines[0].ref, target) : '';
     return `<div class="chandas-item ${selected}" data-select-tune="${t.id}">
       <div class="chandas-item-head">
         <span class="chandas-item-name">♪ ${escapeHtml(t.name)}</span>
         <span class="chandas-item-syl">${tala.beats ? `${tala.beats}-beat` : 'Free'}</span>
       </div>
-      <div class="chandas-item-deva">${escapeHtml(t.deva)} • ${escapeHtml(t.raga || tala.name)}</div>
-      <div class="chandas-item-pat" style="font-family:var(--font-deva);">${escapeHtml(t.lines[0]?.ref || '')}</div>
+      <div class="chandas-item-deva script-${target}">${escapeHtml(subLine)}</div>
+      <div class="chandas-item-pat script-${target}">${escapeHtml(refPreview)}</div>
       <div class="chandas-item-desc">${escapeHtml(t.description)}</div>
     </div>`;
   }).join('');
@@ -1719,21 +1784,29 @@ function renderAmarakoshaResults() {
     : `Pāda ${state.activePadaIndex + 1}`;
 
   container.innerHTML = results.map(entry => {
-    const headInsert = targetScript === 'telugu'
-      ? (entry.headTelugu || entry.headDeva)
-      : (targetScript === 'iast' ? entry.headIast : entry.headDeva);
+    const headPrimary = targetScript === 'telugu'
+      ? (entry.headTelugu || (entry.headDeva ? localTransliterate(entry.headDeva, 'devanagari', 'telugu') : entry.concept))
+      : (targetScript === 'iast' ? (entry.headIast || entry.concept) : (entry.headDeva || entry.concept));
+    const headSecondary = targetScript === 'iast' ? '' : (entry.headIast || '');
     const headHtml = entry.headSingleWord
-      ? `<button type="button" class="kosha-head-btn" data-insert-word="${escapeHtml(headInsert)}" title="Click to insert headword ${escapeHtml(headInsert)} into ${lineLabel}">
-           <span class="kosha-concept">${escapeHtml(entry.headDeva || entry.concept)}</span>
-           <small class="kosha-head-iast">${escapeHtml(entry.headIast || '')}</small>
+      ? `<button type="button" class="kosha-head-btn" data-insert-word="${escapeHtml(headPrimary)}" title="Click to insert headword ${escapeHtml(headPrimary)} into ${lineLabel}">
+           <span class="kosha-concept script-${targetScript}">${escapeHtml(headPrimary)}</span>
+           ${headSecondary ? `<small class="kosha-head-iast">${escapeHtml(headSecondary)}</small>` : ''}
          </button>`
-      : `<span class="kosha-concept">${escapeHtml(entry.headDeva || entry.concept)} <small class="kosha-head-iast">${escapeHtml(entry.headIast || '')}</small></span>`;
+      : `<span class="kosha-concept script-${targetScript}">${escapeHtml(headPrimary)} ${headSecondary ? `<small class="kosha-head-iast">${escapeHtml(headSecondary)}</small>` : ''}</span>`;
 
     const rightMeta = entry.isVerbGroup
       ? `<span class="kosha-verb-badge">क्रिया</span>`
       : (entry.headSingleWord
-          ? `<button type="button" class="kosha-decl-btn" data-open-vibhakti="${escapeHtml(entry.headDeva)}" title="Open Vibhakti declension table for ${escapeHtml(entry.headDeva)}">विभक्ति</button>`
+          ? `<button type="button" class="kosha-decl-btn" data-open-vibhakti="${escapeHtml(headPrimary)}" title="Open Vibhakti declension table for ${escapeHtml(headPrimary)}">विभक्ति</button>`
           : '');
+
+    const verseDisplay = entry.verse
+      ? (targetScript === 'devanagari' ? entry.verse : localTransliterate(entry.verse, 'devanagari', targetScript))
+      : '';
+    const extraTeluguGloss = targetScript === 'telugu' && entry.teluguGloss
+      ? ` • <span class="script-telugu">${escapeHtml(entry.teluguGloss)}</span>`
+      : '';
 
     return `
     <div class="kosha-card">
@@ -1744,8 +1817,8 @@ function renderAmarakoshaResults() {
           <span class="kosha-source">${escapeHtml(entry.source)}</span>
         </div>
       </div>
-      ${entry.english ? `<div class="kosha-english">${escapeHtml(entry.english)}${entry.teluguGloss ? ` • <span class="script-telugu">${escapeHtml(entry.teluguGloss)}</span>` : ''}</div>` : ''}
-      ${entry.verse ? `<div class="kosha-verse">${escapeHtml(entry.verse)}</div>` : ''}
+      ${entry.english ? `<div class="kosha-english">${escapeHtml(entry.english)}${extraTeluguGloss}</div>` : ''}
+      ${verseDisplay ? `<div class="kosha-verse script-${targetScript}">${escapeHtml(verseDisplay)}</div>` : ''}
       <div class="kosha-chips">
         ${entry.words.map(w => {
           const displayWord = targetScript === 'telugu' ? w.telugu : (targetScript === 'iast' ? w.iast : w.deva);
@@ -1754,7 +1827,8 @@ function renderAmarakoshaResults() {
             : '';
           const patMark = formatPatternMarks(w.pattern) + (w.fit === 'closed' && meterPattern.trim() ? '*' : '');
           const glossPart = w.gloss ? ` "${w.gloss}"` : '';
-          const tip = `${w.deva} • ${w.iast} • ${w.telugu} (${w.gender.abbr})${glossPart} — ${w.syllables} syl, ${w.matras}m (${w.pattern}). Click to insert into ${lineLabel}.`;
+          const iastNote = targetScript === 'iast' ? '' : ` • ${w.iast}`;
+          const tip = `${displayWord}${iastNote} (${w.gender.abbr})${glossPart} — ${w.syllables} syl, ${w.matras}m (${w.pattern}). Click to insert into ${lineLabel}.`;
           return `<button type="button" class="syn-chip ${fitClass}" data-insert-word="${escapeHtml(displayWord)}" title="${escapeHtml(tip)}">
             <span class="syn-word script-${targetScript}">${escapeHtml(displayWord)}</span>
             <span class="syn-meta">${escapeHtml(patMark)}</span>
@@ -2302,21 +2376,27 @@ function downloadTextFile(content, ext) {
 // ---------------------------------------------------------------------------
 // Quick Diacritic Character Strip
 // ---------------------------------------------------------------------------
-function initQuickChars() {
-  const buildButtons = (chars, containerId) => {
-    const el = $(containerId);
-    el.innerHTML = chars.map(ch =>
-      `<button type="button" class="qc-btn" data-qchar="${ch}">${ch}</button>`
-    ).join('');
-    el.querySelectorAll('.qc-btn').forEach(btn => {
-      btn.addEventListener('mousedown', (e) => {
-        e.preventDefault();
-        insertTextIntoActivePada(btn.dataset.qchar);
-      });
+function buildQuickButtons(chars, containerId) {
+  const el = $(containerId);
+  if (!el) return;
+  el.innerHTML = chars.map(ch =>
+    `<button type="button" class="qc-btn" data-qchar="${ch}">${ch}</button>`
+  ).join('');
+  el.querySelectorAll('.qc-btn').forEach(btn => {
+    btn.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      insertTextIntoActivePada(btn.dataset.qchar);
     });
-  };
-  buildButtons(IAST_QUICK_CHARS, 'qc-iast');
-  buildButtons(MARK_QUICK_CHARS, 'qc-marks');
+  });
+}
+
+function renderQuickMarksForScript(script = 'devanagari') {
+  buildQuickButtons(SCRIPT_MARKS[script] || SCRIPT_MARKS.devanagari, 'qc-marks');
+}
+
+function initQuickChars() {
+  buildQuickButtons(IAST_QUICK_CHARS, 'qc-iast');
+  renderQuickMarksForScript(getCurrentTargetScript());
 }
 
 // ---------------------------------------------------------------------------
@@ -2387,6 +2467,10 @@ function bindEvents() {
     e.target.value = '';
   });
   $('btn-export').addEventListener('click', () => {
+    const target = getCurrentTargetScript();
+    $('exp-deva').checked = target === 'devanagari' || target === 'iast';
+    $('exp-iast').checked = true;
+    $('exp-telugu').checked = target === 'telugu';
     openModal('export-modal');
     refreshExportPreview();
   });
@@ -2435,9 +2519,12 @@ function bindEvents() {
     }
   });
 
-  // Input mode pills & phonetic scheme
-  document.querySelectorAll('.mode-pill').forEach(btn => {
-    btn.addEventListener('click', () => setInputMode(btn.dataset.mode));
+  // Target script pills, En Phonetic toggle & phonetic scheme
+  document.querySelectorAll('[data-target-script]').forEach(btn => {
+    btn.addEventListener('click', () => setTargetScript(btn.dataset.targetScript));
+  });
+  $('toggle-phonetic').addEventListener('change', (e) => {
+    setPhoneticEnabled(e.target.checked);
   });
   $('phonetic-scheme').addEventListener('change', (e) => {
     state.phoneticScheme = e.target.value;
@@ -2462,8 +2549,13 @@ function bindEvents() {
       showToast('No built-in example for this meter yet.');
       return;
     }
+    const target = getCurrentTargetScript();
     const pCount = getChandasPadaCount(ch);
-    st.padas = Array.from({ length: pCount }, (_, i) => ch.example[i] || '');
+    st.padas = Array.from({ length: pCount }, (_, i) => {
+      const raw = ch.example[i] || '';
+      if (!raw || target === 'devanagari') return raw;
+      return localTransliterate(raw, detectScript(raw), target);
+    });
     buildLineEditors();
     renderAllForActiveStanza();
     scheduleAutoSave();
@@ -2755,10 +2847,14 @@ async function init() {
     $('autosave-status').textContent = 'New draft';
   }
 
-  setInputMode('en-deva');
-  renderAmarakoshaResults();
-  renderVibhaktiTable();
-  renderSandhiResult();
+  let savedScript = 'devanagari';
+  try {
+    const s = localStorage.getItem(STORAGE_SCRIPT_KEY);
+    if (s && ['devanagari', 'iast', 'telugu'].includes(s)) savedScript = s;
+  } catch (_) {
+    // Ignore storage errors
+  }
+  setTargetScript(savedScript, { persist: false });
 
   // Load complete 3-Kāṇḍa Amarakośa JSON dataset locally
   const koshaStats = await loadFullAmarakosha();

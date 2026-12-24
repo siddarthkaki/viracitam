@@ -77,23 +77,26 @@
       <!-- Writing & Transliteration Toolbar -->
       <div class="toolbar-card">
         <div class="toolbar-row">
-          <div class="input-mode-group" role="tablist" aria-label="Writing Input Mode">
-            <button class="mode-pill active" data-mode="en-deva" title="Type in English phonetics to compose in Devanagari">En → देवनागरी</button>
-            <button class="mode-pill" data-mode="en-iast" title="Type in English phonetics to compose in IAST">En → IAST</button>
-            <button class="mode-pill" data-mode="en-telugu" title="Type in English phonetics to compose in Telugu Lipi">En → తెలుగు</button>
-            <span class="mode-divider"></span>
-            <button class="mode-pill" data-mode="deva" title="Write directly in Devanagari">देवनागरी</button>
-            <button class="mode-pill" data-mode="iast" title="Write directly in IAST">IAST</button>
-            <button class="mode-pill" data-mode="telugu" title="Write directly in Telugu Lipi">తెలుగు</button>
+          <div class="script-picker-wrap">
+            <span class="script-picker-label">Script:</span>
+            <div class="input-mode-group" role="tablist" aria-label="Target Script">
+              <button type="button" class="mode-pill active" data-target-script="devanagari" title="Compose and display in Devanagari">देवनागरी</button>
+              <button type="button" class="mode-pill" data-target-script="iast" title="Compose and display in Roman IAST">IAST</button>
+              <button type="button" class="mode-pill" data-target-script="telugu" title="Compose and display in Telugu Lipi">తెలుగు</button>
+            </div>
           </div>
 
           <div class="toolbar-controls">
+            <label class="phonetic-toggle" title="Type English phonetics (press Space or Enter to convert into your selected target script)">
+              <input id="toggle-phonetic" type="checkbox" checked />
+              <span>En Phonetic</span>
+            </label>
             <select id="phonetic-scheme" class="mini-select" title="Phonetic transliteration scheme" aria-label="Phonetic transliteration scheme">
               <option value="itrans">ITRANS / Natural</option>
               <option value="hk">Harvard-Kyoto</option>
             </select>
             <button id="btn-convert-stanza" class="btn btn-sm btn-outline" title="Convert current stanza text into the active target script">
-              ⇄ Convert Stanza
+              ⇄ Convert
             </button>
           </div>
         </div>
@@ -121,8 +124,8 @@
         <div class="chandas-banner-top">
           <div>
             <div class="chandas-banner-title-row">
-              <h2 id="active-chandas-name" class="chandas-name">Śārdūlavikrīḍita</h2>
-              <span id="active-chandas-scripts" class="chandas-scripts">शार्दूलविक्रीडितम् • శార్దూలవిక్రీడితము</span>
+              <h2 id="active-chandas-name" class="chandas-name">Anuṣṭubh (Śloka)</h2>
+              <span id="active-chandas-scripts" class="chandas-scripts">अनुष्टुभ् (श्लोकः)</span>
               <span id="stanza-overall-badge" class="status-badge badge-neutral">Draft</span>
             </div>
             <p id="active-chandas-meta" class="chandas-meta"></p>
@@ -535,7 +538,7 @@
         <div class="export-options">
           <label><input type="checkbox" id="exp-deva" checked /> Devanagari</label>
           <label><input type="checkbox" id="exp-iast" checked /> IAST</label>
-          <label><input type="checkbox" id="exp-telugu" checked /> Telugu Lipi</label>
+          <label><input type="checkbox" id="exp-telugu" /> Telugu Lipi</label>
           <label><input type="checkbox" id="exp-scansion" checked /> Guru-Laghu Scansion</label>
           <label><input type="checkbox" id="exp-meaning" checked /> Bhāvārtha / Notes</label>
         </div>
