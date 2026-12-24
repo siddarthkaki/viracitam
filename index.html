@@ -31,7 +31,12 @@
       </div>
     </div>
 
-    <div class="topbar-actions">
+    <div class="topbar-mobile-quick">
+      <button type="button" id="btn-mobile-save" class="btn btn-sm btn-primary" title="Save composition file">💾 Save</button>
+      <button type="button" id="btn-mobile-menu" class="btn btn-sm btn-outline" aria-label="Menu" aria-expanded="false" aria-controls="topbar-actions">☰</button>
+    </div>
+
+    <div id="topbar-actions" class="topbar-actions">
       <span id="autosave-status" class="autosave-status">Auto-saved</span>
       <button id="btn-library" class="btn btn-ghost" title="Saved drafts &amp; classic samples">
         <span>📚</span> Drafts &amp; Samples
@@ -565,6 +570,34 @@
       </div>
     </div>
   </div>
+
+  <!-- Mobile Bottom App Navigation Bar (visible <= 900px) -->
+  <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="Mobile workspace navigation">
+    <button type="button" class="mob-nav-btn active" data-mob-nav="write">
+      <span class="mob-nav-top">✍</span>
+      <span class="mob-nav-label">Write</span>
+    </button>
+    <button type="button" class="mob-nav-btn" data-mob-nav="chandas">
+      <span class="mob-nav-top script-deva">छन्दः</span>
+      <span class="mob-nav-label">Meter</span>
+    </button>
+    <button type="button" class="mob-nav-btn" data-mob-nav="tunes">
+      <span class="mob-nav-top script-deva">भजनम्</span>
+      <span class="mob-nav-label">Tunes</span>
+    </button>
+    <button type="button" class="mob-nav-btn" data-mob-nav="amarakosha">
+      <span class="mob-nav-top script-deva">कोशः</span>
+      <span class="mob-nav-label">Lexicon</span>
+    </button>
+    <button type="button" class="mob-nav-btn" data-mob-nav="grammar">
+      <span class="mob-nav-top script-deva">व्याकरण</span>
+      <span class="mob-nav-label">Grammar</span>
+    </button>
+    <button type="button" class="mob-nav-btn" data-mob-nav="guide">
+      <span class="mob-nav-top script-deva">परिचयः</span>
+      <span class="mob-nav-label">Guide</span>
+    </button>
+  </nav>
 
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>

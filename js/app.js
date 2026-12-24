@@ -172,6 +172,8 @@ const state = {
   msPreviewScript: 'devanagari',
   koshaScope: 'all',
   grammarView: 'vibhakti',
+  activeSideTab: 'chandas',
+  mobilePane: 'write',
   tourIndex: 0,
   tourOpen: false,
   composition: null,
@@ -522,8 +524,9 @@ function openSampleComposition(sample) {
   persistDraftsToStorage();
   closeModal('library-modal');
   if (copy.stanzas[0]?.mode === 'bhajan') {
-    switchSidebarTab('tunes');
+    switchSidebarTab('tunes', { revealOnMobile: false });
   }
+  setMobilePane('write');
   showToast(`Opened sample: ${sample.title}`);
 }
 
@@ -551,10 +554,10 @@ function setStanzaCompositionMode(mode) {
   state.editingBhajanRefs = false;
 
   if (mode === 'bhajan') {
-    switchSidebarTab('tunes');
+    switchSidebarTab('tunes', { revealOnMobile: false });
     showToast(`Switched to Bhajan Mode (${getActiveTune().name})`);
   } else {
-    switchSidebarTab('chandas');
+    switchSidebarTab('chandas', { revealOnMobile: false });
     showToast(`Switched to Śloka Mode (${getActiveChandas().name})`);
   }
 
@@ -1461,6 +1464,7 @@ function renderChandasList() {
       renderChandasList();
       renderTunesList();
       scheduleAutoSave();
+      setMobilePane('write');
       showToast(`Selected chandas: ${getActiveChandas().name}`);
     });
   });
@@ -1586,6 +1590,7 @@ function renderTunesList() {
     el.addEventListener('click', () => {
       const tune = getBhajanTuneById(el.dataset.selectTune);
       applyTuneToActiveStanza(tune, true);
+      setMobilePane('write');
       showToast(`Selected bhajan tune: ${tune.name}`);
     });
   });
@@ -1971,15 +1976,48 @@ function renderGlossary() {
 }
 
 // ---------------------------------------------------------------------------
-// Sidebar Tab Switching
+// Sidebar Tab Switching & Mobile App Navigation
 // ---------------------------------------------------------------------------
-function switchSidebarTab(tabId) {
+function isMobileViewport() {
+  return window.matchMedia('(max-width: 900px)').matches;
+}
+
+function updateMobileNavActive() {
+  const activeKey = state.mobilePane === 'write' ? 'write' : (state.activeSideTab || 'chandas');
+  document.querySelectorAll('.mob-nav-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.mobNav === activeKey);
+  });
+}
+
+function setMobilePane(pane) {
+  state.mobilePane = pane === 'sidebar' ? 'sidebar' : 'write';
+  document.body.classList.toggle('mobile-pane-sidebar', state.mobilePane === 'sidebar');
+  updateMobileNavActive();
+  if (isMobileViewport()) {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+}
+
+function closeMobileHeaderMenu() {
+  const actions = $('topbar-actions');
+  const toggle = $('btn-mobile-menu');
+  if (actions) actions.classList.remove('mobile-open');
+  if (toggle) toggle.setAttribute('aria-expanded', 'false');
+}
+
+function switchSidebarTab(tabId, { revealOnMobile = true } = {}) {
+  state.activeSideTab = tabId;
   document.querySelectorAll('.side-tab').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.side === tabId);
   });
   document.querySelectorAll('.side-panel').forEach(p => {
     p.classList.toggle('active', p.id === `side-${tabId}`);
   });
+  if (revealOnMobile && isMobileViewport()) {
+    setMobilePane('sidebar');
+  } else {
+    updateMobileNavActive();
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -1997,6 +2035,8 @@ function renderTutorialStep() {
 
   if (step.sideTab) {
     switchSidebarTab(step.sideTab);
+  } else if (step.highlightSelector === '.workspace-pane') {
+    setMobilePane('write');
   }
   if (step.grammarView) {
     switchGrammarView(step.grammarView);
@@ -2056,8 +2096,9 @@ function closeTutorial({ restoreMeterTab = true } = {}) {
     // Ignore storage errors
   }
   if (restoreMeterTab) {
-    switchSidebarTab('chandas');
+    switchSidebarTab('chandas', { revealOnMobile: false });
   }
+  setMobilePane('write');
 }
 
 // ---------------------------------------------------------------------------
@@ -2291,9 +2332,36 @@ function bindEvents() {
     scheduleAutoSave();
   });
 
-  // Composition Mode Switcher (Chandas vs Bhajan Tune)
+  // Mode switcher should keep user on Write view on mobile
   $('btn-mode-chandas').addEventListener('click', () => setStanzaCompositionMode('chandas'));
   $('btn-mode-bhajan').addEventListener('click', () => setStanzaCompositionMode('bhajan'));
+
+  // Mobile header quick controls & bottom app navigation
+  $('btn-mobile-save')?.addEventListener('click', () => {
+    closeMobileHeaderMenu();
+    saveCompositionToFile();
+  });
+  $('btn-mobile-menu')?.addEventListener('click', () => {
+    const actions = $('topbar-actions');
+    const isOpen = actions.classList.toggle('mobile-open');
+    $('btn-mobile-menu').setAttribute('aria-expanded', String(isOpen));
+  });
+  $('topbar-actions')?.addEventListener('click', (e) => {
+    if (e.target.closest('button, label')) {
+      closeMobileHeaderMenu();
+    }
+  });
+  document.querySelectorAll('.mob-nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      closeMobileHeaderMenu();
+      const target = btn.dataset.mobNav;
+      if (target === 'write') {
+        setMobilePane('write');
+      } else {
+        switchSidebarTab(target, { revealOnMobile: true });
+      }
+    });
+  });
 
   // Topbar actions
   $('btn-library').addEventListener('click', () => {

@@ -2314,3 +2314,350 @@ kbd {
   box-shadow: 0 0 0 3px var(--gold), 0 10px 28px rgba(181, 131, 31, 0.25) !important;
   border-radius: var(--radius-md);
 }
+
+/* --------------------------------------------------------------------------
+   Mobile App GUI (<= 900px Bottom Navigation, Compact Header & Touch Layout)
+   -------------------------------------------------------------------------- */
+.topbar-mobile-quick,
+.mobile-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .studio-layout {
+    padding: 10px 10px 84px;
+    gap: 12px;
+  }
+
+  /* Compact single-row mobile header with dropdown action drawer */
+  .topbar {
+    padding: 8px 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    gap: 8px;
+  }
+  .brand-glyph {
+    width: 32px;
+    height: 32px;
+    font-size: 18px;
+    border-radius: 8px;
+  }
+  .brand-glyph-char {
+    transform: translateY(4px);
+  }
+  .brand-title {
+    font-size: 16px;
+    white-space: nowrap;
+  }
+  .brand-sub {
+    font-size: 10.5px;
+    white-space: nowrap;
+  }
+
+  .topbar-mobile-quick {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+  }
+  .topbar-mobile-quick .btn {
+    padding: 6px 10px;
+    font-size: 12.5px;
+  }
+
+  .topbar-actions {
+    display: none;
+    width: 100%;
+    padding-top: 8px;
+    margin-top: 2px;
+    border-top: 1px solid var(--border);
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .topbar-actions.mobile-open {
+    display: grid;
+  }
+  .topbar-actions .autosave-status {
+    grid-column: 1 / -1;
+    margin: 0 0 2px;
+    font-size: 11.5px;
+  }
+  .topbar-actions .btn,
+  .topbar-actions .file-label {
+    justify-content: center;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    border: 1px solid var(--border);
+    background: var(--bg-canvas);
+  }
+  .topbar-actions .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  /* Dedicated single-pane mobile switching: Write vs Sidebar Assistant */
+  body:not(.mobile-pane-sidebar) .sidebar-pane {
+    display: none;
+  }
+  body.mobile-pane-sidebar .workspace-pane {
+    display: none;
+  }
+  body.mobile-pane-sidebar .sidebar-pane {
+    display: flex;
+    border-radius: var(--radius-md);
+  }
+  .sidebar-pane .sidebar-tabs {
+    display: none;
+  }
+  .side-panel {
+    overflow: visible;
+  }
+  .chandas-list,
+  .kosha-results,
+  .guide-content,
+  .grammar-subpanel {
+    max-height: none;
+    overflow: visible;
+  }
+
+  /* Fixed App-Style Bottom Navigation Bar */
+  .mobile-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    background: rgba(255, 253, 248, 0.97);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border-strong);
+    box-shadow: 0 -4px 16px rgba(35, 28, 21, 0.08);
+    padding: 4px 2px calc(4px + env(safe-area-inset-bottom, 0px));
+  }
+  .mob-nav-btn {
+    border: none;
+    background: transparent;
+    color: var(--ink-secondary);
+    padding: 5px 2px 4px;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    cursor: pointer;
+    min-width: 0;
+    transition: background 0.14s, color 0.14s;
+  }
+  .mob-nav-top {
+    font-size: 11px;
+    line-height: 1.2;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .mob-nav-top.script-deva {
+    font-family: var(--font-deva);
+    font-size: 11.5px;
+  }
+  .mob-nav-label {
+    font-family: var(--font-ui);
+    font-size: 10px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .mob-nav-btn.active {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  /* Compact Workspace Controls for Mobile */
+  .workspace-pane {
+    gap: 10px;
+  }
+  .comp-meta-bar {
+    gap: 8px;
+  }
+  .comp-title-input {
+    flex: 1 1 100%;
+    font-size: 16px;
+    padding: 8px 11px;
+  }
+  .comp-author-input {
+    flex: 1 1 100%;
+    font-size: 14px;
+    padding: 7px 11px;
+  }
+  .comp-mode-switch {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .comp-mode-btn {
+    text-align: center;
+    padding: 7px 8px;
+    font-size: 12.5px;
+  }
+
+  /* Clean 3x2 Input Mode Grid (no dangling divider) */
+  .toolbar-card {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .toolbar-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .input-mode-group {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3px;
+    width: 100%;
+  }
+  .mode-divider {
+    display: none;
+  }
+  .mode-pill {
+    padding: 6px 4px;
+    font-size: 11.5px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .toolbar-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .toolbar-controls .mini-select {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .phonetic-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+    padding: 6px 8px;
+  }
+  .phonetic-bar-left {
+    gap: 5px;
+  }
+  .phonetic-preview {
+    font-size: 11.5px;
+    line-height: 1.4;
+  }
+
+  /* Compact Chandas / Bhajan Banner so Pāda 1 is visible quickly */
+  .chandas-banner,
+  .bhajan-banner {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+  .chandas-banner-top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .chandas-title {
+    font-size: 18px;
+  }
+  .chandas-deva {
+    font-size: 14px;
+  }
+  .chandas-meta-line {
+    font-size: 11.5px;
+  }
+  .chandas-banner-actions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chandas-template-row {
+    padding: 6px 8px;
+    overflow-x: auto;
+  }
+  .template-line {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+  .lakshana-verse {
+    font-size: 11.5px;
+  }
+
+  /* Compact Pāda Cards & Touch-Friendly Inputs */
+  .pada-card {
+    padding: 10px;
+  }
+  .pada-input {
+    font-size: 16px;
+    padding: 8px 10px;
+  }
+  .syl-cell {
+    min-width: 30px;
+    padding: 3px 4px;
+  }
+  .syl-text {
+    font-size: 14px;
+  }
+
+  /* Compact Vibhakti Table & Sandhi on Narrow Phones */
+  .vibhakti-table th:first-child {
+    width: 62px;
+    padding-left: 5px;
+  }
+  .vib-row-deva {
+    font-size: 10.5px;
+  }
+  .vib-row-num {
+    font-size: 9px;
+  }
+  .vib-cell-word {
+    font-size: 12px;
+  }
+  .vib-cell-pat {
+    font-size: 9px;
+  }
+  .sandhi-inputs {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .sandhi-plus {
+    text-align: center;
+    line-height: 1;
+    font-size: 14px;
+  }
+  .sandhi-ref-table > div {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .sandhi-ref-table span {
+    text-align: left;
+  }
+
+  /* Modals & Toast above Bottom Nav */
+  .modal {
+    padding: 10px;
+  }
+  .modal-card {
+    width: 100%;
+    max-height: 86vh;
+  }
+  .toast {
+    bottom: 68px;
+    max-width: 90vw;
+    text-align: center;
+    font-size: 12.5px;
+  }
+  .tour-card.tour-pos-left,
+  .tour-card.tour-pos-right {
+    bottom: 70px;
+  }
+  .tour-card.tour-pos-top-left {
+    top: 64px;
+  }
+}
