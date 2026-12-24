@@ -64,16 +64,16 @@ const TUTORIAL_STEPS = [
     pos: 'center',
     lightBackdrop: false,
     body: `
-      <p>Your offline <strong>Sahityam Composition Studio</strong> for crafting Sanskrit &amp; Telugu-Sanskrit ślokas and devotional bhajans.</p>
+      <p>Your local, browser-based <strong>Sahityam Composition Studio</strong> for crafting Sanskrit &amp; Telugu-Sanskrit ślokas and devotional bhajans — everything runs locally in your browser and <strong>no data is stored in the cloud</strong>.</p>
       <ul>
         <li><strong>श्लोकः Śloka Mode:</strong> Live Guru–Laghu scansion against 30+ meters.</li>
         <li><strong>भजनम् Bhajan Mode:</strong> Write lyrics aligned to existing bhajan melodies with a Tāla beat pulse.</li>
       </ul>
-      <p>Let’s take a quick 4-step look around — or click <strong>Skip</strong> and reopen it anytime via the <strong>? Tour</strong> button.</p>
+      <p>Let’s take a quick 5-step look around — or click <strong>Skip</strong> and reopen it anytime via the <strong>? Tour</strong> button.</p>
     `
   },
   {
-    title: '1. Choose a Meter or Bhajan Tune',
+    title: 'Choose a Meter or Bhajan Tune',
     pos: 'left',
     lightBackdrop: true,
     sideTab: 'chandas',
@@ -84,7 +84,7 @@ const TUTORIAL_STEPS = [
     `
   },
   {
-    title: '2. Compose in Any Script with Live Scansion',
+    title: 'Compose in Any Script with Live Scansion',
     pos: 'right',
     lightBackdrop: true,
     highlightSelector: '.workspace-pane',
@@ -94,7 +94,7 @@ const TUTORIAL_STEPS = [
     `
   },
   {
-    title: '3. Find Meter-Fitting Nouns & Verbs',
+    title: 'Find Meter-Fitting Nouns & Verbs',
     pos: 'left',
     lightBackdrop: true,
     sideTab: 'amarakosha',
@@ -105,7 +105,7 @@ const TUTORIAL_STEPS = [
     `
   },
   {
-    title: '4. Decline, Join Sandhi & Save Your Work',
+    title: 'Decline, Join Sandhi & Save Your Work',
     pos: 'top-left',
     lightBackdrop: true,
     sideTab: 'grammar',
@@ -113,7 +113,7 @@ const TUTORIAL_STEPS = [
     highlightSelector: '.sidebar-pane',
     body: `
       <p>Open <strong>व्याकरणम् Grammar</strong> to decline any noun across all <strong>Vibhaktis</strong> (with meter-matching cells highlighted in green) or join words with the <strong>Sandhi</strong> tool.</p>
-      <p>Drafts auto-save in your browser. Use <strong>Save File</strong> (<kbd>Ctrl+S</kbd>) to download <code>.viracitam.json</code> backups, or click <strong>Browse Samples</strong> to explore classic ślokas &amp; bhajans.</p>
+      <p>Drafts auto-save locally in your browser (nothing is stored in the cloud). Use <strong>Save File</strong> (<kbd>Ctrl+S</kbd>) to download <code>.viracitam.json</code> backups, or click <strong>Browse Samples</strong> to explore classic ślokas &amp; bhajans.</p>
     `
   }
 ];
