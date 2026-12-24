@@ -15,6 +15,7 @@ import {
   RASA_MOODS,
   getChandasById,
   getChandasPadaCount,
+  getChandasFamily,
   buildCustomChandas,
   verifyStanza,
   detectChandas
@@ -34,8 +35,19 @@ import {
   loadFullAmarakosha,
   getAmarakoshaVargas,
   getAmarakoshaStats,
-  searchAmarakosha
+  searchAmarakosha,
+  matchWordToPattern
 } from './amarakosha-db.js';
+
+import {
+  searchKriyapadani,
+  getKriyapadaStats
+} from './kriyapada-db.js';
+
+import {
+  generateVibhaktiTable,
+  joinSandhi
+} from './grammar.js';
 
 import { SAMPLE_COMPOSITIONS } from './sample-compositions.js';
 
@@ -47,6 +59,36 @@ const STORAGE_ACTIVE_KEY = 'viracitam.activeId.v1';
 
 const IAST_QUICK_CHARS = ['ā', 'ī', 'ū', 'ṛ', 'ṝ', 'ḷ', 'ṃ', 'ḥ', 'ṅ', 'ñ', 'ṭ', 'ḍ', 'ṇ', 'ś', 'ṣ'];
 const MARK_QUICK_CHARS = ['।', '॥', 'ऽ', 'ॐ', 'ं', 'ः', '्', 'ం', 'ః', '్'];
+
+const GLOSSARY_TERMS = [
+  { term: 'Chandas', deva: 'छन्दः', def: 'Poetic meter — the rhythmic pattern of heavy (Guru) and light (Laghu) syllables or beats (mātrās) that governs a verse.' },
+  { term: 'Samavṛtta', deva: 'समवृत्तम्', def: 'An "equal meter" where all 4 lines (pādas) follow the exact same Guru–Laghu pattern (e.g. Indravajrā, Vasantatilakā, Śārdūlavikrīḍita).' },
+  { term: 'Ardhasamavṛtta', deva: 'अर्धसमवृत्तम्', def: 'A "half-equal meter" where odd lines (1 & 3) share one pattern and even lines (2 & 4) share a different pattern (e.g. Puṣpitāgrā, Viyoginī).' },
+  { term: 'Mātrāvṛtta', deva: 'मात्रावृत्तम्', def: 'A beat-count (moraic) meter governed by total mātrās per line rather than fixed syllable positions (e.g. Āryā: 12+18 / 12+15 mātrās).' },
+  { term: 'Pāda', deva: 'पादः', def: 'One quarter-verse or line of a śloka (most classical ślokas have 4 pādas).' },
+  { term: 'Akṣara', deva: 'अक्षरम्', def: 'A single vowel-centered syllable (e.g. व-क्र-तु-ण्ड has 4 akṣaras). Trailing halanta consonants close the preceding syllable without adding a new one.' },
+  { term: 'Guru (—)', deva: 'गुरुः', def: 'A heavy/long syllable worth 2 mātrās (beats): long vowel, anusvāra (ṃ), visarga (ḥ), or a short vowel before a conjunct cluster (saṁyoga).' },
+  { term: 'Laghu (⏑)', deva: 'लघुः', def: 'A light/short syllable worth 1 mātrā (beat): a short vowel (a, i, u, ṛ, ḷ) not followed by a conjunct cluster, anusvāra, or visarga.' },
+  { term: 'Mātrā', deva: 'मात्रा', def: 'A unit of rhythmic duration / beat: Laghu = 1 mātrā, Guru = 2 mātrās.' },
+  { term: 'Gaṇa (Trika)', deva: 'गणः', def: 'A 3-syllable rhythmic foot used to write meter formulas succinctly via the mnemonic यमाताराजभानसलगाम् (य, म, त, र, ज, भ, न, स + ल, ग).' },
+  { term: 'Yati', deva: 'यतिः', def: 'Caesura — the natural breathing pause inside a longer line (e.g. after syllable 12 in Śārdūlavikrīḍita), ideally falling at a word boundary.' },
+  { term: 'Pādānta-guru', deva: 'पादान्तगुरुः', def: 'Traditional poetic license (pādānta-vikalpa) allowing a short final syllable at the very end of a line to count as Guru due to the natural pause.' },
+  { term: 'Pathyā & Vipulā', deva: 'पथ्या / विपुला', def: 'In Anuṣṭubh (Śloka), Pathyā is the standard odd-line ending ⏑—— on syllables 5–7; Vipulās (Na, Bha, Ra, Ma) are classical permitted variations.' },
+  { term: 'Lakṣaṇa', deva: 'लक्षणम्', def: 'The traditional Sanskrit defining verse of a meter — often composed in that very meter itself so you can hear its rhythm while memorizing the rule.' },
+  { term: 'Chandas Family (Jāti)', deva: 'छन्दोजातिः', def: 'Classical grouping of equal meters by syllables per line: 8 = Anuṣṭubh, 11 = Triṣṭubh, 12 = Jagatī, 14 = Śakvarī, 17 = Atyaṣṭi, 19 = Atidhṛti, 20 = Kṛti, 21 = Prakṛti.' },
+  { term: 'Saṁyoga', deva: 'संयोगः', def: 'A consonant cluster (2+ consonants with no intervening vowel, e.g. क्र, क्ष, ण्ड, even across spaces within a line), which makes the preceding short vowel Guru.' },
+  { term: 'Anusvāra & Visarga', deva: 'अनुस्वारः / विसर्गः', def: 'Anusvāra (ं / ṃ, nasal resonance) and Visarga (ः / ḥ, breathy echo) both make their syllable heavy (Guru).' },
+  { term: 'Avagraha (ऽ)', deva: 'अवग्रहः', def: 'Elision sign (like an apostrophe) marking a dropped initial "a" after sandhi (e.g. तेऽत्र); it adds no syllable of its own.' },
+  { term: 'Daṇḍa (। / ॥)', deva: 'दण्डः', def: 'Traditional Sanskrit punctuation: single daṇḍa (।) ends a half-verse (after pāda 2), double daṇḍa (॥) ends a complete śloka (after pāda 4).' },
+  { term: 'Bhāvārtha', deva: 'भावार्थः', def: 'The inner meaning, purport, or translation notes for your verse.' },
+  { term: 'Rasa', deva: 'रसः', def: 'Poetic mood or aesthetic flavor (e.g. Śṛṅgāra love/beauty, Vīra heroism, Karuṇa pathos, Bhakti devotion, Śānta serenity).' },
+  { term: 'Amarakośa (Kāṇḍa / Varga)', deva: 'अमरकोशः', def: 'Classic Sanskrit thesaurus by Amarasiṁha organized into 3 books (Kāṇḍas) and 24 thematic chapters (Vargas) of synonyms.' },
+  { term: 'Kriyāpadāni & Dhātu', deva: 'क्रियापदानि / धातुः', def: 'Conjugated verbs (e.g. पातु, नमामि, राजते) derived from verbal roots (dhātus) in Pāṇini’s Dhātupāṭha and Bhaṭṭamalla’s Ākhyātacandrikā.' },
+  { term: 'Vibhakti (Śabdarūpa)', deva: 'विभक्तिः', def: 'Grammatical case endings of a Sanskrit noun/pronoun across 8 cases (Prathamā–Sambodhana) and 3 numbers (singular, dual, plural).' },
+  { term: 'Sandhi', deva: 'सन्धिः', def: 'Euphonic sound-blending where two words meet (Svara vowel, Visarga ः, or Vyañjana consonant sandhi) — often reducing syllable count to fit a meter.' },
+  { term: 'Pallavi / Anupallavi / Caraṇam', deva: 'पल्लवी / चरणम्', def: 'Song sections in bhajans and kīrtanas: Pallavi is the main refrain, Anupallavi is the second refrain/bridge, and Caraṇam are the stanzas.' },
+  { term: 'Tāla & Sam', deva: 'तालः / समम्', def: 'Tāla is the repeating musical beat cycle (e.g. Keherwa 8 beats, Ādi 8, Dadra 6); Sam (beat 1, accented) is the focal anchor beat of each cycle.' }
+];
 
 const MODE_CONFIG = {
   'en-deva':   { targetScript: 'devanagari', isPhonetic: true,  label: 'En → देवनागरी' },
@@ -67,6 +109,8 @@ const state = {
   editingBhajanRefs: false,
   activePadaIndex: 0,
   msPreviewScript: 'devanagari',
+  koshaScope: 'all',
+  grammarView: 'vibhakti',
   composition: null,
   drafts: [],
   lastVerification: null,
@@ -260,7 +304,7 @@ function createBlankComposition({ mode = 'chandas', chandasId = 'anustubh', bhaj
   return {
     id: uid('comp'),
     version: 2,
-    title: mode === 'bhajan' ? 'Untitled Bhajan' : 'Untitled Composition',
+    title: '',
     author: '',
     updatedAt: new Date().toISOString(),
     activeStanzaIndex: 0,
@@ -499,6 +543,8 @@ function setInputMode(mode) {
   }
 
   renderAmarakoshaResults();
+  renderVibhaktiTable();
+  renderSandhiResult();
   updatePhoneticBarFromActiveInput();
 }
 
@@ -683,6 +729,8 @@ function renderChandasBanner(verification) {
   $('active-chandas-name').textContent = chandas.name;
   $('active-chandas-scripts').textContent = `${chandas.deva}  •  ${chandas.telugu}`;
 
+  const fam = getChandasFamily(chandas);
+  const famText = fam ? `${fam.name} (${fam.deva}) • ` : '';
   const yatiText = chandas.yati && chandas.yati.length
     ? ` • Yati (caesura): ${chandas.yati.join(', ')}`
     : '';
@@ -690,7 +738,7 @@ function renderChandasBanner(verification) {
     ? ''
     : ' syllables/pāda';
   $('active-chandas-meta').textContent =
-    `${chandas.syllablesPerPada}${unitLabel} • Gaṇas: ${chandas.ganaFormula}${yatiText}`;
+    `${famText}${chandas.syllablesPerPada}${unitLabel} • Gaṇas: ${chandas.ganaFormula}${yatiText}`;
 
   $('active-chandas-laksana').textContent = chandas.laksana || '';
 
@@ -838,6 +886,7 @@ function wireLyricInputEvents(container) {
         c.classList.toggle('active-pada', Number(c.dataset.padaCard) === idx);
       });
       updatePhoneticBarFromActiveInput();
+      renderVibhaktiTable();
     });
 
     inp.addEventListener('keyup', () => updatePhoneticBarFromActiveInput());
@@ -911,8 +960,8 @@ function buildLineEditors() {
           </div>
           <div class="pada-stats">
             <span id="pada-ganas-${idx}" class="mono" style="color:var(--ink-muted);font-size:11.5px;"></span>
-            <button type="button" class="btn-link pada-fit-btn" data-fit-pada="${idx}" title="Find Amarakośa synonyms fitting remaining slots">
-              Find Synonyms →
+            <button type="button" class="btn-link pada-fit-btn" data-fit-pada="${idx}" title="Find Lexicon nouns & verbs fitting remaining slots">
+              Find Words →
             </button>
           </div>
         </div>
@@ -960,8 +1009,8 @@ function buildLineEditors() {
             </div>
             <div class="pada-stats">
               <span id="pada-ganas-${idx}" class="mono" style="color:var(--ink-muted);font-size:11.5px;"></span>
-              <button type="button" class="btn-link pada-fit-btn" data-fit-pada="${idx}" title="Find Amarakośa synonyms fitting remaining tune slots">
-                Find Synonyms →
+              <button type="button" class="btn-link pada-fit-btn" data-fit-pada="${idx}" title="Find Lexicon nouns & verbs fitting remaining tune slots">
+                Find Words →
               </button>
               ${st.bhajanLines.length > 1
                 ? `<button type="button" class="btn-link danger-text" data-del-bhajan-line="${idx}" title="Remove line">✕</button>`
@@ -1219,6 +1268,7 @@ function renderAllForActiveStanza() {
 
   updateStanzaTabDot();
   scheduleMultiScriptPreview();
+  renderVibhaktiTable();
 }
 
 function onLineTextChanged() {
@@ -1296,7 +1346,9 @@ function renderChandasList() {
     if (cat !== 'all' && c.category !== cat) return false;
     if (mood !== 'all' && !(c.moods || []).includes(mood)) return false;
     if (!q) return true;
-    const hay = `${c.name} ${c.deva} ${c.telugu} ${c.syllablesPerPada} ${c.ganaFormula} ${c.description}`.toLowerCase();
+    const fam = getChandasFamily(c);
+    const famStr = fam ? `${fam.name} ${fam.deva}` : '';
+    const hay = `${c.name} ${c.deva} ${c.telugu} ${famStr} ${c.syllablesPerPada} ${c.ganaFormula} ${c.description}`.toLowerCase();
     return hay.includes(q) || (qFuzzy && fuzzySearchNorm(hay).includes(qFuzzy));
   });
 
@@ -1309,9 +1361,13 @@ function renderChandasList() {
   listEl.innerHTML = filtered.map(c => {
     const selected = st && !isBhajanMode(st) && c.id === activeChandas.id ? 'selected' : '';
     const patDisplay = c.patterns.length ? formatPatternMarks(c.patterns[0]) : c.ganaFormula;
-    const sylBadge = typeof c.syllablesPerPada === 'string'
+    const fam = getChandasFamily(c);
+    const sylPart = typeof c.syllablesPerPada === 'string'
       ? c.syllablesPerPada
       : `${c.syllablesPerPada} syl`;
+    const sylBadge = fam && c.type !== 'matravrtta' && c.type !== 'ardhasama'
+      ? `${fam.name} • ${sylPart}`
+      : sylPart;
     return `<div class="chandas-item ${selected}" data-select-chandas="${c.id}">
       <div class="chandas-item-head">
         <span class="chandas-item-name">${escapeHtml(c.name)}</span>
@@ -1532,17 +1588,61 @@ function fitAmarakoshaToPada(lineIdx = state.activePadaIndex) {
   renderAmarakoshaResults();
 }
 
+function updateKoshaSearchPlaceholder() {
+  const input = $('kosha-search');
+  if (!input) return;
+  if (state.koshaScope === 'verbs') {
+    const vStats = getKriyapadaStats();
+    input.placeholder = `Search ${vStats.words} poetic verbs (protect, bow, give, shine, pātu, vande)…`;
+    return;
+  }
+  const stats = getAmarakoshaStats();
+  if (stats?.words) {
+    input.placeholder = `Search ${stats.words.toLocaleString()} Amarakośa words & verbs (e.g. lotus, king, protect, bow)…`;
+  } else {
+    input.placeholder = 'Search meaning (lotus, protect, bow, shiva) or Sanskrit word…';
+  }
+}
+
+function setKoshaScope(scope) {
+  state.koshaScope = scope;
+  document.querySelectorAll('[data-kosha-scope]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.koshaScope === scope);
+  });
+  const vargaEl = $('kosha-varga');
+  if (vargaEl) vargaEl.classList.toggle('hidden', scope === 'verbs');
+  updateKoshaSearchPlaceholder();
+  renderAmarakoshaResults();
+}
+
 function renderAmarakoshaResults() {
   const query = $('kosha-search').value;
   const varga = $('kosha-varga').value;
   const meterPattern = $('kosha-meter').value;
   const targetScript = getCurrentTargetScript();
+  const scope = state.koshaScope || 'all';
 
-  const results = searchAmarakosha({ query, varga, meterPattern, maxResults: 35 });
+  let results = [];
+  if (scope === 'verbs') {
+    results = searchKriyapadani({ query, meterPattern, maxResults: 25 });
+  } else if (scope === 'nouns') {
+    results = searchAmarakosha({ query, varga, meterPattern, maxResults: 35 });
+  } else {
+    const nounRes = searchAmarakosha({ query, varga, meterPattern, maxResults: 30 });
+    const includeVerbs = varga === 'all';
+    const verbRes = includeVerbs ? searchKriyapadani({ query, meterPattern, maxResults: 12 }) : [];
+    if (query.trim() || meterPattern.trim()) {
+      results = [...nounRes, ...verbRes]
+        .sort((a, b) => (b.score || 0) - (a.score || 0))
+        .slice(0, 35);
+    } else {
+      results = [...nounRes.slice(0, 26), ...verbRes.slice(0, 6)];
+    }
+  }
   const container = $('kosha-results');
 
   if (!results.length) {
-    container.innerHTML = `<div class="empty-state">No Amarakośa entries matched. Try another concept (e.g. <em>lotus, moon, sun, water, shiva, mind, gold, beautiful</em>) or clear the Guru-Laghu meter filter.</div>`;
+    container.innerHTML = `<div class="empty-state">No entries matched. Try another concept (e.g. <em>lotus, moon, king, protect, bow, give</em>) or clear the Guru-Laghu meter filter.</div>`;
     return;
   }
 
@@ -1561,11 +1661,20 @@ function renderAmarakoshaResults() {
          </button>`
       : `<span class="kosha-concept">${escapeHtml(entry.headDeva || entry.concept)} <small class="kosha-head-iast">${escapeHtml(entry.headIast || '')}</small></span>`;
 
+    const rightMeta = entry.isVerbGroup
+      ? `<span class="kosha-verb-badge">क्रिया</span>`
+      : (entry.headSingleWord
+          ? `<button type="button" class="kosha-decl-btn" data-open-vibhakti="${escapeHtml(entry.headDeva)}" title="Open Vibhakti declension table for ${escapeHtml(entry.headDeva)}">विभक्ति</button>`
+          : '');
+
     return `
     <div class="kosha-card">
       <div class="kosha-card-head">
         ${headHtml}
-        <span class="kosha-source">${escapeHtml(entry.source)}</span>
+        <div class="kosha-card-actions">
+          ${rightMeta}
+          <span class="kosha-source">${escapeHtml(entry.source)}</span>
+        </div>
       </div>
       ${entry.english ? `<div class="kosha-english">${escapeHtml(entry.english)}${entry.teluguGloss ? ` • <span class="script-telugu">${escapeHtml(entry.teluguGloss)}</span>` : ''}</div>` : ''}
       ${entry.verse ? `<div class="kosha-verse">${escapeHtml(entry.verse)}</div>` : ''}
@@ -1576,7 +1685,8 @@ function renderAmarakoshaResults() {
             ? (w.fit === 'exact' ? 'fit-exact' : (w.fit === 'closed' ? 'fit-closed' : ''))
             : '';
           const patMark = formatPatternMarks(w.pattern) + (w.fit === 'closed' && meterPattern.trim() ? '*' : '');
-          const tip = `${w.deva} • ${w.iast} • ${w.telugu} (${w.gender.abbr}) — ${w.syllables} syl, ${w.matras}m (${w.pattern}). Click to insert into ${lineLabel}.`;
+          const glossPart = w.gloss ? ` "${w.gloss}"` : '';
+          const tip = `${w.deva} • ${w.iast} • ${w.telugu} (${w.gender.abbr})${glossPart} — ${w.syllables} syl, ${w.matras}m (${w.pattern}). Click to insert into ${lineLabel}.`;
           return `<button type="button" class="syn-chip ${fitClass}" data-insert-word="${escapeHtml(displayWord)}" title="${escapeHtml(tip)}">
             <span class="syn-word script-${targetScript}">${escapeHtml(displayWord)}</span>
             <span class="syn-meta">${escapeHtml(patMark)}</span>
@@ -1594,6 +1704,207 @@ function renderAmarakoshaResults() {
       showToast(`Inserted "${word}" into ${lineLabel}`);
     });
   });
+
+  container.querySelectorAll('[data-open-vibhakti]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const word = btn.dataset.openVibhakti;
+      $('vibhakti-word').value = word;
+      $('vibhakti-gender').value = 'auto';
+      switchSidebarTab('grammar');
+      switchGrammarView('vibhakti');
+      renderVibhaktiTable();
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Sidebar Tab 4 & 5: Grammar (Vibhakti & Sandhi) + Guide & Glossary
+// ---------------------------------------------------------------------------
+function switchGrammarView(viewId) {
+  state.grammarView = viewId;
+  document.querySelectorAll('[data-grammar-view]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.grammarView === viewId);
+  });
+  document.querySelectorAll('.grammar-subpanel').forEach(p => {
+    p.classList.toggle('active', p.id === `grammar-view-${viewId}`);
+  });
+}
+
+function getActiveLineRemainingPattern() {
+  if (isBhajanMode()) {
+    const lr = state.lastBhajanAnalysis?.lines[state.activePadaIndex];
+    return lr?.hasRef ? (lr.remainingPattern || '') : '';
+  }
+  const pr = state.lastVerification?.padas[state.activePadaIndex];
+  if (!pr || state.lastVerification?.chandas?.type === 'matravrtta') return '';
+  return pr.remainingPattern || '';
+}
+
+function renderVibhaktiTable() {
+  const outEl = $('vibhakti-output');
+  const wordInput = $('vibhakti-word');
+  if (!outEl || !wordInput) return;
+
+  const rawWord = wordInput.value.trim();
+  const gender = $('vibhakti-gender')?.value || 'auto';
+  const targetScript = getCurrentTargetScript();
+
+  if (!rawWord) {
+    outEl.innerHTML = `<div class="empty-state" style="padding:12px;">Enter a Sanskrit noun or pronoun stem above (e.g. <em>राम, कमल, नदी, राजन्, मनस्</em>) to see all 8 Vibhaktis.</div>`;
+    return;
+  }
+
+  const table = generateVibhaktiTable(rawWord, gender, targetScript);
+  if (!table) {
+    outEl.innerHTML = `<div class="empty-state" style="padding:12px;">Could not parse "${escapeHtml(rawWord)}" as a Sanskrit word.</div>`;
+    return;
+  }
+
+  const remPattern = getActiveLineRemainingPattern();
+  const lineLabel = isBhajanMode()
+    ? (getActiveStanza()?.bhajanLines[state.activePadaIndex]?.section || `Line ${state.activePadaIndex + 1}`)
+    : `Pāda ${state.activePadaIndex + 1}`;
+
+  let fitCount = 0;
+  const rowsHtml = table.rows.map(row => {
+    const cellsHtml = row.cells.map(cell => {
+      if (!cell.slp) {
+        return `<td class="vib-cell-empty">—</td>`;
+      }
+      const fit = remPattern ? matchWordToPattern(cell, remPattern) : null;
+      if (fit) fitCount++;
+      const fitClass = fit === 'exact' ? 'fit-exact' : (fit === 'closed' ? 'fit-closed' : '');
+      const patMark = formatPatternMarks(cell.pattern) + (fit === 'closed' ? '*' : '');
+      const tip = `${cell.deva} (${cell.iast}) — ${row.vibhakti.name}, ${cell.syllables} syl, ${cell.matras}m (${cell.pattern}). Click to insert into ${lineLabel}.`;
+      return `<td>
+        <button type="button" class="vib-cell-btn ${fitClass}" data-vib-insert="${escapeHtml(cell.text)}" title="${escapeHtml(tip)}">
+          <span class="vib-cell-word script-${targetScript}">${escapeHtml(cell.text)}</span>
+          <span class="vib-cell-pat">${escapeHtml(patMark)}</span>
+        </button>
+      </td>`;
+    }).join('');
+    return `<tr>
+      <td class="vib-row-label" title="${escapeHtml(row.vibhakti.name)}">
+        <span class="vib-row-deva">${escapeHtml(row.vibhakti.deva)}</span>
+        <span class="vib-row-num">${escapeHtml(row.vibhakti.name.split(' ')[1] || row.vibhakti.key)}</span>
+      </td>
+      ${cellsHtml}
+    </tr>`;
+  }).join('');
+
+  outEl.innerHTML = `
+    <div class="vibhakti-meta">
+      <span class="vibhakti-paradigm">${escapeHtml(table.stemDisplay)} — ${escapeHtml(table.paradigm)}</span>
+      ${remPattern && fitCount > 0
+        ? `<span class="vibhakti-fit-note" title="Highlighted cells match ${lineLabel}'s remaining pattern ${remPattern}">✦ ${fitCount} fit ${escapeHtml(lineLabel)}</span>`
+        : ''}
+    </div>
+    <table class="vibhakti-table">
+      <thead>
+        <tr>
+          <th>विभक्तिः</th>
+          <th>एकवचनम्</th>
+          <th>द्विवचनम्</th>
+          <th>बहुवचनम्</th>
+        </tr>
+      </thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+  `;
+
+  outEl.querySelectorAll('[data-vib-insert]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const word = btn.dataset.vibInsert;
+      insertTextIntoActivePada(word);
+      showToast(`Inserted "${word}" into ${lineLabel}`);
+    });
+  });
+}
+
+function renderSandhiResult() {
+  const outEl = $('sandhi-output');
+  const w1El = $('sandhi-w1');
+  const w2El = $('sandhi-w2');
+  if (!outEl || !w1El || !w2El) return;
+
+  const w1 = w1El.value.trim();
+  const w2 = w2El.value.trim();
+  if (!w1 || !w2) {
+    outEl.innerHTML = `<div class="empty-state" style="padding:12px;">Enter two Sanskrit words above to join them with Pāṇinian Sandhi rules.</div>`;
+    return;
+  }
+
+  const targetScript = getCurrentTargetScript();
+  const res = joinSandhi(w1, w2, targetScript);
+  if (!res) {
+    outEl.innerHTML = `<div class="empty-state" style="padding:12px;">Could not parse input words.</div>`;
+    return;
+  }
+
+  const sylDiff = res.afterProsody.syllables - res.beforeProsody.syllables;
+  const matraDiff = res.afterProsody.matras - res.beforeProsody.matras;
+  const deltaStr = sylDiff === 0 && matraDiff === 0
+    ? 'Same syllable & mātrā count'
+    : `${sylDiff > 0 ? '+' : ''}${sylDiff} syl, ${matraDiff > 0 ? '+' : ''}${matraDiff} mātrā`;
+
+  const lineLabel = isBhajanMode()
+    ? (getActiveStanza()?.bhajanLines[state.activePadaIndex]?.section || `Line ${state.activePadaIndex + 1}`)
+    : `Pāda ${state.activePadaIndex + 1}`;
+
+  outEl.innerHTML = `
+    <div class="sandhi-result-card">
+      <div class="sandhi-result-top">
+        <span class="sandhi-joined-word script-${targetScript}">${escapeHtml(res.joinedText)}</span>
+        <button type="button" class="btn btn-sm btn-primary" id="btn-insert-sandhi" title="Insert joined form into ${escapeHtml(lineLabel)}">＋ Insert</button>
+      </div>
+      <div class="sandhi-rule-name">${escapeHtml(res.ruleName)}</div>
+      ${res.sutra ? `<div class="sandhi-sutra">पाणिनिसूत्रम्: ${escapeHtml(res.sutra)}</div>` : ''}
+      <div class="sandhi-prosody-diff">
+        <div class="sandhi-prosody-row">
+          <span>Before (${res.beforeProsody.syllables} syl, ${res.beforeProsody.matras}m):</span>
+          <span>${formatPatternMarks(res.beforeProsody.pattern)}</span>
+        </div>
+        <div class="sandhi-prosody-row">
+          <span>After (${res.afterProsody.syllables} syl, ${res.afterProsody.matras}m):</span>
+          <span>${formatPatternMarks(res.afterProsody.pattern)}</span>
+        </div>
+        <div class="sandhi-delta">${escapeHtml(deltaStr)}</div>
+      </div>
+    </div>
+  `;
+
+  $('btn-insert-sandhi')?.addEventListener('click', () => {
+    insertTextIntoActivePada(res.joinedText);
+    showToast(`Inserted "${res.joinedText}" into ${lineLabel}`);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Sidebar Tab 4: Glossary Renderer
+// ---------------------------------------------------------------------------
+function renderGlossary() {
+  const container = $('glossary-list');
+  if (!container) return;
+  const q = ($('glossary-search')?.value || '').trim().toLowerCase();
+  const qFuzzy = fuzzySearchNorm(q);
+
+  const items = GLOSSARY_TERMS.filter(item => {
+    if (!q) return true;
+    const hay = `${item.term} ${item.deva} ${item.def}`.toLowerCase();
+    return hay.includes(q) || (qFuzzy && fuzzySearchNorm(hay).includes(qFuzzy));
+  });
+
+  if (!items.length) {
+    container.innerHTML = `<div class="empty-state" style="padding:10px;">No glossary term matched "${escapeHtml(q)}".</div>`;
+    return;
+  }
+
+  container.innerHTML = items.map(item => `
+    <div class="glossary-item">
+      <div class="glossary-term">${escapeHtml(item.term)}<span class="glossary-deva">${escapeHtml(item.deva)}</span></div>
+      <div class="glossary-def">${escapeHtml(item.def)}</div>
+    </div>
+  `).join('');
 }
 
 // ---------------------------------------------------------------------------
@@ -2063,6 +2374,40 @@ function bindEvents() {
   $('chandas-search').addEventListener('input', renderChandasList);
   $('chandas-category').addEventListener('change', renderChandasList);
   $('chandas-mood').addEventListener('change', renderChandasList);
+  $('btn-open-glossary').addEventListener('click', () => {
+    switchSidebarTab('guide');
+    const sec = $('glossary-section');
+    if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('glossary-search')?.focus();
+  });
+  $('glossary-search').addEventListener('input', renderGlossary);
+
+  // Grammar sub-tabs (Vibhakti & Sandhi)
+  document.querySelectorAll('[data-grammar-view]').forEach(btn => {
+    btn.addEventListener('click', () => switchGrammarView(btn.dataset.grammarView));
+  });
+
+  // Vibhakti Table events
+  $('vibhakti-word').addEventListener('input', renderVibhaktiTable);
+  $('vibhakti-gender').addEventListener('change', renderVibhaktiTable);
+  document.querySelectorAll('[data-vib-word]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      $('vibhakti-word').value = btn.dataset.vibWord;
+      $('vibhakti-gender').value = btn.dataset.vibGen || 'auto';
+      renderVibhaktiTable();
+    });
+  });
+
+  // Sandhi Joiner events
+  $('sandhi-w1').addEventListener('input', renderSandhiResult);
+  $('sandhi-w2').addEventListener('input', renderSandhiResult);
+  document.querySelectorAll('[data-s1]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      $('sandhi-w1').value = btn.dataset.s1;
+      $('sandhi-w2').value = btn.dataset.s2;
+      renderSandhiResult();
+    });
+  });
   $('btn-apply-custom').addEventListener('click', () => {
     const custom = buildCustomChandas({
       name: $('custom-name').value.trim() || 'Custom Chandas',
@@ -2095,7 +2440,10 @@ function bindEvents() {
     showToast(`Extracted tune template: "${customTune.name}" (${customTune.lines.length} lines)`);
   });
 
-  // Amarakośa search & meter filter
+  // Amarakośa & Kriyāpadāni scope, search & meter filter
+  document.querySelectorAll('[data-kosha-scope]').forEach(btn => {
+    btn.addEventListener('click', () => setKoshaScope(btn.dataset.koshaScope));
+  });
   $('kosha-search').addEventListener('input', renderAmarakoshaResults);
   $('kosha-varga').addEventListener('change', renderAmarakoshaResults);
   $('kosha-meter').addEventListener('input', () => {
@@ -2139,6 +2487,7 @@ async function init() {
   initChandasFilters();
   initTalaSelects();
   initAmarakoshaFilters();
+  renderGlossary();
   bindEvents();
 
   loadDraftsFromStorage();
@@ -2148,28 +2497,21 @@ async function init() {
   if (existing) {
     setActiveComposition(structuredClone(existing));
   } else {
-    const firstSample = SAMPLE_COMPOSITIONS[0];
-    setActiveComposition({
-      id: uid('comp'),
-      version: 2,
-      title: firstSample.title,
-      author: firstSample.author,
-      updatedAt: new Date().toISOString(),
-      activeStanzaIndex: 0,
-      stanzas: firstSample.stanzas.map(s => normalizeStanza({ ...s, id: uid('st') }))
-    });
-    persistDraftsToStorage();
+    setActiveComposition(createBlankComposition({ mode: 'chandas', chandasId: 'anustubh' }));
+    $('autosave-status').textContent = 'New draft';
   }
 
   setInputMode('en-deva');
   renderAmarakoshaResults();
+  renderVibhaktiTable();
+  renderSandhiResult();
 
   // Load complete 3-Kāṇḍa Amarakośa JSON dataset locally
   const koshaStats = await loadFullAmarakosha();
   initAmarakoshaFilters();
   renderAmarakoshaResults();
   if (koshaStats?.loaded) {
-    $('kosha-search').placeholder = `Search ${koshaStats.words.toLocaleString()} Amarakośa words (e.g. kapi, monkey, king, lotus)…`;
+    updateKoshaSearchPlaceholder();
   }
 }
 

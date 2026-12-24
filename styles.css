@@ -993,6 +993,16 @@ html, body {
 .sidebar-tabs.sidebar-tabs-4 {
   grid-template-columns: repeat(4, 1fr);
 }
+.sidebar-tabs.sidebar-tabs-5 {
+  grid-template-columns: repeat(5, 1fr);
+}
+.sidebar-tabs.sidebar-tabs-5 .side-tab {
+  padding: 10px 4px;
+  font-size: 11.8px;
+}
+.sidebar-tabs.sidebar-tabs-5 .side-tab span {
+  font-size: 11.5px;
+}
 
 .side-tab {
   border: none;
@@ -1355,6 +1365,77 @@ html, body {
 }
 .gana-table span { font-family: var(--font-mono); color: var(--accent); font-weight: 700; }
 
+/* Inline Term Tooltips & Glossary */
+abbr.term-tip {
+  text-decoration: underline dotted var(--border-strong);
+  text-underline-offset: 3px;
+  cursor: help;
+}
+
+.search-with-help {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.help-circle-btn {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-canvas);
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: all 0.15s;
+}
+.help-circle-btn:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.glossary-list {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 290px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.glossary-item {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 6px 9px;
+}
+
+.glossary-term {
+  font-weight: 700;
+  font-size: 12.5px;
+  color: var(--ink-primary);
+}
+
+.glossary-deva {
+  font-family: var(--font-deva);
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--accent);
+  margin-left: 5px;
+}
+
+.glossary-def {
+  font-size: 11.8px;
+  color: var(--ink-secondary);
+  margin-top: 2px;
+  line-height: 1.4;
+}
+
 /* --------------------------------------------------------------------------
    Modals, Drop Overlay & Toast
    -------------------------------------------------------------------------- */
@@ -1678,4 +1759,357 @@ kbd {
 .badge-singable {
   background: var(--alt-soft);
   color: var(--alt);
+}
+
+/* --------------------------------------------------------------------------
+   Sub-Pill Bars, Kriyāpadāni, Vibhakti Table & Sandhi Joiner
+   -------------------------------------------------------------------------- */
+.sub-pill-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border);
+}
+.sub-pill-bar.sub-pill-bar-2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.sub-pill {
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 5px 6px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.14s;
+  font-family: var(--font-ui);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sub-pill:hover {
+  color: var(--ink-primary);
+  background: rgba(166, 52, 27, 0.06);
+}
+.sub-pill.active {
+  background: var(--bg-surface);
+  color: var(--accent);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.07);
+}
+
+.kosha-card-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kosha-verb-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--gold-soft);
+  color: var(--gold);
+  border: 1px solid #e6cb8e;
+  font-family: var(--font-deva);
+}
+
+.kosha-decl-btn {
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--ink-secondary);
+  font-size: 10.5px;
+  font-family: var(--font-deva);
+  padding: 1px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+.kosha-decl-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.guide-subtabs-wrap {
+  padding-bottom: 6px;
+}
+
+.grammar-subpanel {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 12px 14px;
+  overflow-y: auto;
+  flex: 1;
+}
+.grammar-subpanel.active {
+  display: flex;
+}
+
+.grammar-input-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.grammar-input-row .search-input {
+  flex: 1;
+}
+.grammar-gender-select {
+  width: 96px;
+  flex-shrink: 0;
+}
+
+.grammar-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.example-pill {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--ink-secondary);
+  font-family: var(--font-deva);
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+.example-pill:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.vibhakti-output {
+  margin-top: 10px;
+}
+
+.vibhakti-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+.vibhakti-paradigm {
+  font-family: var(--font-deva);
+  font-weight: 600;
+  color: var(--accent);
+}
+.vibhakti-fit-note {
+  font-size: 11px;
+  color: var(--ok);
+  font-family: var(--font-mono);
+}
+
+.vibhakti-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.vibhakti-table th {
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 5px 4px;
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+  font-family: var(--font-deva);
+}
+.vibhakti-table th:first-child {
+  text-align: left;
+  padding-left: 7px;
+  width: 74px;
+}
+.vibhakti-table td {
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  padding: 2px;
+  vertical-align: middle;
+}
+.vibhakti-table tr:last-child td {
+  border-bottom: none;
+}
+.vibhakti-table td:last-child {
+  border-right: none;
+}
+
+.vib-row-label {
+  padding: 4px 6px !important;
+  background: var(--bg-canvas);
+  font-size: 11px;
+  line-height: 1.2;
+}
+.vib-row-deva {
+  display: block;
+  font-family: var(--font-deva);
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+.vib-row-num {
+  display: block;
+  font-size: 9.5px;
+  color: var(--ink-muted);
+}
+
+.vib-cell-btn {
+  width: 100%;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 4px;
+  padding: 4px 3px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  transition: all 0.12s;
+  color: var(--ink-primary);
+}
+.vib-cell-btn:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.vib-cell-btn.fit-exact {
+  background: var(--ok-soft);
+  border-color: #82cca5;
+}
+.vib-cell-btn.fit-closed {
+  background: var(--alt-soft);
+  border-color: #85c7c0;
+}
+.vib-cell-word {
+  font-family: var(--font-deva);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.vib-cell-word.script-telugu { font-family: var(--font-telugu); }
+.vib-cell-word.script-iast { font-family: var(--font-serif); font-size: 12.5px; }
+.vib-cell-pat {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--ink-muted);
+}
+.vib-cell-empty {
+  text-align: center;
+  color: var(--ink-muted);
+  font-size: 11px;
+}
+
+.sandhi-inputs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sandhi-inputs .search-input {
+  flex: 1;
+  min-width: 0;
+}
+.sandhi-plus {
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--accent);
+}
+
+.sandhi-output {
+  margin-top: 10px;
+}
+
+.sandhi-result-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sandhi-result-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sandhi-joined-word {
+  font-family: var(--font-deva);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+.sandhi-joined-word.script-telugu { font-family: var(--font-telugu); }
+.sandhi-joined-word.script-iast { font-family: var(--font-serif); }
+
+.sandhi-rule-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.sandhi-sutra {
+  font-family: var(--font-deva);
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+.sandhi-prosody-diff {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border);
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+.sandhi-prosody-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-mono);
+}
+.sandhi-delta {
+  font-weight: 700;
+  color: var(--ok);
+}
+
+.sandhi-ref-table {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11.5px;
+}
+.sandhi-ref-table > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 7px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.sandhi-ref-table strong {
+  color: var(--ink-primary);
+  white-space: nowrap;
+}
+.sandhi-ref-table span {
+  font-family: var(--font-mono);
+  font-size: 10.8px;
+  color: var(--ink-secondary);
+  text-align: right;
 }

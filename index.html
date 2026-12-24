@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>विरचितम् • Viracitam — Sanskrit Chandas &amp; Śloka Studio</title>
+  <title>विरचितम् • Viracitam — Sahityam Composition Studio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+Devanagari:wght@400;500;600;700&family=Noto+Serif+Telugu:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -121,9 +121,9 @@
           </div>
 
           <div class="chandas-banner-actions">
-            <label class="padanta-toggle" title="Allow final short syllable (laghu) of a pāda to count as guru (pādānta-vikalpa)">
+            <label class="padanta-toggle" title="Pādānta-vikalpa: allows the final short syllable (Laghu) of a line to count as heavy (Guru) when the meter ends on Guru">
               <input id="toggle-padanta" type="checkbox" checked />
-              <span>Pādānta-guru</span>
+              <abbr class="term-tip" title="Allows a line-ending short syllable (Laghu) to count as Guru">Pādānta-guru</abbr>
             </label>
             <button id="btn-auto-detect" class="btn btn-sm btn-outline" title="Detect which chandas best matches your typed lyrics">
               ✦ Detect Meter
@@ -196,7 +196,7 @@
       <!-- Meaning / Notes & Synchronized Multi-Script View -->
       <div class="stanza-footer-grid">
         <div class="notes-card">
-          <label for="stanza-meaning" class="card-label">Bhāvārtha / Translation &amp; Composition Notes</label>
+          <label for="stanza-meaning" class="card-label"><abbr class="term-tip" title="Bhāvārtha (भावार्थः): inner meaning, purport, or translation of the verse">Bhāvārtha</abbr> / Translation &amp; Notes</label>
           <textarea id="stanza-meaning" class="notes-textarea" rows="3" placeholder="Record the meaning, rasa, wordplay, or translation of this śloka…"></textarea>
         </div>
 
@@ -216,26 +216,32 @@
     </section>
 
     <!-- RIGHT: Reference & Assistant Sidebar -->
-    <aside class="sidebar-pane" aria-label="Chandas, Bhajan Tunes and Amarakośa Assistant">
-      <div class="sidebar-tabs sidebar-tabs-4" role="tablist">
+    <aside class="sidebar-pane" aria-label="Meter, Tunes, Lexicon, Grammar and Guide Assistant">
+      <div class="sidebar-tabs sidebar-tabs-5" role="tablist">
         <button class="side-tab active" data-side="chandas" role="tab">
-          <span>छन्दः</span> Chandas
+          <span>छन्दः</span> Meter
         </button>
         <button class="side-tab" data-side="tunes" role="tab">
           <span>भजनम्</span> Tunes
         </button>
         <button class="side-tab" data-side="amarakosha" role="tab">
-          <span>अमरकोशः</span> Synonyms
+          <span>कोशः</span> Lexicon
+        </button>
+        <button class="side-tab" data-side="grammar" role="tab">
+          <span>व्याकरणम्</span> Grammar
         </button>
         <button class="side-tab" data-side="guide" role="tab">
-          <span>लिपिः</span> Guide
+          <span>परिचयः</span> Guide
         </button>
       </div>
 
       <!-- TAB 1: Chandas Selector & Advisor -->
       <div id="side-chandas" class="side-panel active">
         <div class="side-controls">
-          <input id="chandas-search" class="search-input" type="search" placeholder="Search chandas, syllables, gaṇas…" />
+          <div class="search-with-help">
+            <input id="chandas-search" class="search-input" type="search" placeholder="Search meters, families (Triṣṭubh), syllables…" />
+            <button id="btn-open-glossary" type="button" class="help-circle-btn" title="Glossary: look up Sanskrit prosody terms (Samavṛtta, Yati, Gaṇa…)">?</button>
+          </div>
           <div class="filter-row">
             <select id="chandas-category" class="filter-select" aria-label="Filter by category"></select>
             <select id="chandas-mood" class="filter-select" aria-label="Filter by mood or rasa"></select>
@@ -287,10 +293,15 @@
         <div id="tunes-list" class="chandas-list"></div>
       </div>
 
-      <!-- TAB 2: Amarakośa & Classical Thesaurus -->
+      <!-- TAB 2: Amarakośa & Kriyāpadāni Thesaurus -->
       <div id="side-amarakosha" class="side-panel">
         <div class="side-controls">
-          <input id="kosha-search" class="search-input" type="search" placeholder="Search meaning (lotus, moon, shiva) or Sanskrit word…" />
+          <div class="sub-pill-bar" role="tablist" aria-label="Lexicon scope">
+            <button type="button" class="sub-pill active" data-kosha-scope="all">All</button>
+            <button type="button" class="sub-pill" data-kosha-scope="nouns">अमरकोशः Nouns</button>
+            <button type="button" class="sub-pill" data-kosha-scope="verbs">क्रियापदानि Verbs</button>
+          </div>
+          <input id="kosha-search" class="search-input" type="search" placeholder="Search meaning (lotus, protect, bow, shiva) or Sanskrit word…" />
           <select id="kosha-varga" class="filter-select full-width" aria-label="Filter by Amarakośa Varga"></select>
 
           <div class="meter-filter-box">
@@ -309,9 +320,90 @@
         <div id="kosha-results" class="kosha-results"></div>
       </div>
 
-      <!-- TAB 3: Transliteration & Prosody Guide -->
+      <!-- TAB 4: Grammar — Vibhakti Declensions & Sandhi Joiner -->
+      <div id="side-grammar" class="side-panel">
+        <div class="side-controls guide-subtabs-wrap">
+          <div class="sub-pill-bar sub-pill-bar-2" role="tablist" aria-label="Grammar tools">
+            <button type="button" class="sub-pill active" data-grammar-view="vibhakti">विभक्तिः Vibhakti</button>
+            <button type="button" class="sub-pill" data-grammar-view="sandhi">सन्धिः Sandhi</button>
+          </div>
+        </div>
+
+        <!-- Grammar Sub-View 1: Interactive Vibhakti (Śabdarūpa) Table -->
+        <div id="grammar-view-vibhakti" class="grammar-subpanel active">
+          <div class="guide-section">
+            <h3>विभक्तिः Vibhakti Table (Śabdarūpa)</h3>
+            <p class="guide-note">Type any Sanskrit noun or pronoun in Devanagari, IAST, Telugu, or English phonetics. Click any cell to insert it into your active line.</p>
+            <div class="grammar-input-row">
+              <input id="vibhakti-word" class="search-input" type="text" value="राम" placeholder="Stem or word (e.g. राम, कमल, नदी, राजन्, मनस्)…" />
+              <select id="vibhakti-gender" class="filter-select grammar-gender-select" aria-label="Gender">
+                <option value="auto">Auto</option>
+                <option value="m">पुं (m.)</option>
+                <option value="f">स्त्री (f.)</option>
+                <option value="n">नपुं (n.)</option>
+              </select>
+            </div>
+            <div class="grammar-examples" id="vibhakti-examples">
+              <button type="button" class="example-pill" data-vib-word="राम" data-vib-gen="m">राम</button>
+              <button type="button" class="example-pill" data-vib-word="कमल" data-vib-gen="n">कमल</button>
+              <button type="button" class="example-pill" data-vib-word="रमा" data-vib-gen="f">रमा</button>
+              <button type="button" class="example-pill" data-vib-word="नदी" data-vib-gen="f">नदी</button>
+              <button type="button" class="example-pill" data-vib-word="गुरु" data-vib-gen="m">गुरु</button>
+              <button type="button" class="example-pill" data-vib-word="राजन्" data-vib-gen="m">राजन्</button>
+              <button type="button" class="example-pill" data-vib-word="मनस्" data-vib-gen="n">मनस्</button>
+              <button type="button" class="example-pill" data-vib-word="अस्मद्" data-vib-gen="auto">अस्मद्</button>
+            </div>
+            <div id="vibhakti-output" class="vibhakti-output"></div>
+          </div>
+        </div>
+
+        <!-- Grammar Sub-View 2: Interactive Sandhi Joiner & Reference -->
+        <div id="grammar-view-sandhi" class="grammar-subpanel">
+          <div class="guide-section">
+            <h3>सन्धिः Sandhi Joiner</h3>
+            <p class="guide-note">Join two Sanskrit words (Svara, Visarga, or Vyañjana sandhi) and compare their Guru–Laghu syllable impact before inserting.</p>
+            <div class="sandhi-inputs">
+              <input id="sandhi-w1" class="search-input" type="text" value="देव" placeholder="पूर्वपदम् (word 1)" />
+              <span class="sandhi-plus">+</span>
+              <input id="sandhi-w2" class="search-input" type="text" value="इन्द्रः" placeholder="उत्तरपदम् (word 2)" />
+            </div>
+            <div class="grammar-examples" id="sandhi-examples">
+              <button type="button" class="example-pill" data-s1="देव" data-s2="इन्द्रः">देव + इन्द्रः</button>
+              <button type="button" class="example-pill" data-s1="रामः" data-s2="अत्र">रामः + अत्र</button>
+              <button type="button" class="example-pill" data-s1="इति" data-s2="आदि">इति + आदि</button>
+              <button type="button" class="example-pill" data-s1="तत्" data-s2="च">तत् + च</button>
+              <button type="button" class="example-pill" data-s1="नमः" data-s2="ते">नमः + ते</button>
+              <button type="button" class="example-pill" data-s1="हरिम्" data-s2="वन्दे">हरिम् + वन्दे</button>
+            </div>
+            <div id="sandhi-output" class="sandhi-output"></div>
+          </div>
+
+          <div class="guide-section">
+            <h3>Quick Sandhi Reference</h3>
+            <div class="sandhi-ref-table">
+              <div><strong>Savarṇadīrgha</strong> <span>a/ā + a/ā → ā; i+i → ī; u+u → ū</span></div>
+              <div><strong>Guṇa</strong> <span>a/ā + i → e; + u → o; + ṛ → ar</span></div>
+              <div><strong>Vṛddhi</strong> <span>a/ā + e/ai → ai; + o/au → au</span></div>
+              <div><strong>Yaṇ</strong> <span>i/ī → y; u/ū → v; ṛ → r (+ vowel)</span></div>
+              <div><strong>Pūrvarūpa</strong> <span>e/o + a → eऽ / oऽ (saves 1 syl)</span></div>
+              <div><strong>Visarga (aḥ)</strong> <span>+ a → oऽ; + voiced → o; + t/s → s</span></div>
+              <div><strong>Visarga (iḥ/uḥ)</strong> <span>+ vowel/voiced → r; + c/ś → ś</span></div>
+              <div><strong>Anusvāra</strong> <span>-m + consonant → -ṃ; + vowel → m</span></div>
+              <div><strong>Ścutva / Jaśtva</strong> <span>t + c → cc; t/k/p + voiced → d/g/b</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: Guide, Glossary & Prosody Reference -->
       <div id="side-guide" class="side-panel">
         <div class="guide-content">
+          <div class="guide-section" id="glossary-section">
+            <h3>Glossary of Sanskrit &amp; Music Terms</h3>
+            <input id="glossary-search" class="search-input" type="search" placeholder="Look up a term (e.g. samavrtta, yati, gana, matra, pallavi)…" />
+            <div id="glossary-list" class="glossary-list"></div>
+          </div>
+
           <div class="guide-section">
             <h3>English Phonetic → Devanagari / IAST / Telugu</h3>
             <p class="guide-note">In <strong>En → …</strong> mode, type English phonetics and press <kbd>Space</kbd> or <kbd>Enter</kbd> to commit each word.</p>
@@ -361,6 +453,34 @@
               <div><strong>न (na)</strong> <span>⏑ ⏑ ⏑</span></div>
               <div><strong>स (sa)</strong> <span>⏑ ⏑ —</span></div>
             </div>
+          </div>
+
+          <div class="guide-section">
+            <h3>Chandas &amp; Rasa (वृत्तविनियोगः)</h3>
+            <p class="guide-note">
+              The <strong>Mood / Rasa</strong> filter is based on <strong>Kṣemendra’s <em>Suvṛttatilaka</em></strong> (सुवृत्ततिलकम्, Vinyāsa 3) and classical <em>Mahākāvya</em> &amp; <em>Stotra</em> tradition — traditional aesthetic pairings rather than rigid rules:
+            </p>
+            <ul class="guide-list">
+              <li><strong>Narrative / Didactic:</strong> Anuṣṭubh, Vaṁśastha, Āryā</li>
+              <li><strong>Lyrical / Śṛṅgāra:</strong> Upajāti, Indravajrā, Vasantatilakā, Mālinī</li>
+              <li><strong>Pathos / Longing:</strong> Mandākrāntā, Śikhariṇī, Viyoginī</li>
+              <li><strong>Heroic / Grandeur:</strong> Śārdūlavikrīḍita, Sragdharā, Śālinī</li>
+              <li><strong>Swift / Devotional Chant:</strong> Drutavilambita, Toṭaka, Bhujaṅgaprayāta, Pañcacāmara</li>
+            </ul>
+          </div>
+
+          <div class="guide-section">
+            <h3>Classical Sources (आधारग्रन्थाः)</h3>
+            <p class="guide-note">
+              Viracitam’s lexicons, grammar rules, and prosody templates are compiled from traditional Public Domain Sanskrit treatises:
+            </p>
+            <ul class="guide-list">
+              <li><strong>Amarakośa (<em>Nāmaliṅgānuśāsanam</em>, Amarasiṁha):</strong> The classic Sanskrit verse thesaurus organized into 3 <em>Kāṇḍas</em> and 24 thematic <em>Vargas</em> of noun synonyms — powers <strong>Nouns</strong> in <em>Lexicon</em>.</li>
+              <li><strong>Dhātupāṭha (Pāṇini) &amp; Ākhyātacandrikā (Bhaṭṭamalla):</strong> The canonical catalog of Sanskrit verbal roots (<em>dhātus</em>) and the classical thesaurus of poetic verb synonyms — power <strong>Kriyāpadāni (Verbs)</strong> in <em>Lexicon</em>.</li>
+              <li><strong>Aṣṭādhyāyī (Pāṇini):</strong> Foundational grammar of Sanskrit — governs the <strong>Vibhakti</strong> nominal declension paradigms (including <em>ṇatva</em>) and <strong>Sandhi</strong> sūtras in <em>Grammar</em>.</li>
+              <li><strong>Chandaḥśāstra (Piṅgala), Vṛttaratnākara (Kedārabhaṭṭa), &amp; Chandomañjarī (Gaṅgādāsa):</strong> Classical prosody treatises defining Guru–Laghu rules, Trika Gaṇas, Chandas families (<em>Jāti</em>), and meter templates in <em>Meter</em> (plus Telugu <em>Candassu</em> tradition for Telugu-Sanskrit vṛttas).</li>
+              <li><strong>Suvṛttatilaka (Kṣemendra):</strong> Treatise on meter–mood aesthetics (<em>vṛttaviniyoga</em>) — informs the <strong>Mood / Rasa</strong> filter.</li>
+            </ul>
           </div>
         </div>
       </div>
