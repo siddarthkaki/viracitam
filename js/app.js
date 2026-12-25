@@ -219,8 +219,23 @@ function showToast(msg, durationMs = 2600) {
   el._t = setTimeout(() => el.classList.add('hidden'), durationMs);
 }
 
-function formatPatternMarks(pat, script = getCurrentTargetScript()) {
-  return formatMarksForScript(pat, script);
+function formatPatternMarks(pat, script = getCurrentTargetScript(), sep = '\u2009') {
+  return formatMarksForScript(pat, script, sep);
+}
+
+const FLEX_DOT_SVG = '<svg class="pat-dot-svg" width="8" height="8" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="3.4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
+
+function renderUniformPatternHtml(pattern, script = getCurrentTargetScript()) {
+  const m = getProsodyMarks(script);
+  const map = { G: m.G, L: m.L, X: m.X };
+  return Array.from(String(pattern || ''))
+    .map(ch => {
+      if (ch === 'X') {
+        return `<span class="pat-ch pat-X" aria-label="Flexible">${FLEX_DOT_SVG}</span>`;
+      }
+      return `<span class="pat-ch pat-${ch}">${escapeHtml(map[ch] ?? ch)}</span>`;
+    })
+    .join('');
 }
 
 function fuzzySearchNorm(str) {
@@ -814,7 +829,7 @@ function renderMasterTemplateRow(label, pattern, yati = []) {
       i += 3;
     } else {
       const ch = pattern[i];
-      const sym = ch === 'G' ? marks.G : (ch === 'L' ? marks.L : marks.X);
+      const sym = ch === 'G' ? marks.G : (ch === 'L' ? marks.L : FLEX_DOT_SVG);
       const tip = ch === 'G' ? `Guru (${marks.G})` : (ch === 'L' ? `Laghu (${marks.L})` : `Flexible (${marks.X})`);
       html += `<span class="tpl-mark ${ch}" title="Syllable ${i + 1}: ${tip}">${sym}</span>`;
       if (yatiSet.has(i + 1)) {
@@ -1270,8 +1285,8 @@ function renderPadaScansion(padaResult, chandas) {
         weightHtml += `<span class="exp-hint">+</span>`;
       }
     } else if (slot.expected) {
-      const expSym = slot.expected === 'G' ? marks.G : (slot.expected === 'L' ? marks.L : marks.X);
-      weightHtml = `<span style="color:var(--ink-muted)">${expSym}</span>`;
+      const expSym = slot.expected === 'G' ? marks.G : (slot.expected === 'L' ? marks.L : FLEX_DOT_SVG);
+      weightHtml = `<span style="color:var(--ink-muted);display:inline-flex;align-items:center;">${expSym}</span>`;
     }
 
     gridHtml += `<div class="syl-cell status-${slot.status} ${wordGap}" title="${escapeHtml(tooltip)}">
@@ -1500,7 +1515,10 @@ function renderChandasList() {
   const target = getCurrentTargetScript();
   listEl.innerHTML = filtered.map(c => {
     const selected = st && !isBhajanMode(st) && c.id === activeChandas.id ? 'selected' : '';
-    const patDisplay = c.patterns.length ? formatPatternMarks(c.patterns[0]) : c.ganaFormula;
+    const patHtml = c.patterns.length
+      ? renderUniformPatternHtml(c.patterns[0], target)
+      : escapeHtml(localizeProsodyProse(c.ganaFormula, target));
+    const patClass = c.patterns.length ? 'chandas-item-pat pat-strip' : 'chandas-item-pat';
     const fam = getChandasFamily(c);
     const sylPart = typeof c.syllablesPerPada === 'string'
       ? c.syllablesPerPada
@@ -1519,7 +1537,7 @@ function renderChandasList() {
         <span class="chandas-item-syl">${escapeHtml(sylBadge)}</span>
       </div>
       ${scriptSub}
-      <div class="chandas-item-pat">${escapeHtml(patDisplay)}</div>
+      <div class="${patClass}">${patHtml}</div>
       <div class="chandas-item-desc">${escapeHtml(localizeProsodyProse(c.description, target))}</div>
     </div>`;
   }).join('');
@@ -2075,7 +2093,7 @@ function renderGuideProsodyNotation() {
     ];
     ganaTable.innerHTML = rows.map(([deva, tel, iast, pat]) => {
       const lbl = target === 'telugu' ? `${tel} (${iast})` : (target === 'iast' ? iast : `${deva} (${iast})`);
-      const spaced = formatPatternMarks(pat, target).split('').join(' ');
+      const spaced = formatPatternMarks(pat, target, ' ');
       return `<div><strong class="script-${target}">${escapeHtml(lbl)}</strong> <span>${escapeHtml(spaced)}</span></div>`;
     }).join('');
   }

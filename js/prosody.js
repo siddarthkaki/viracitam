@@ -24,33 +24,32 @@ import {
 } from './translit.js';
 
 export const SCRIPT_PROSODY_MARKS = {
-  devanagari: { G: 'ऽ', L: '।', X: '◯', name: 'Devanagari (ऽ / ।)' },
-  iast:       { G: '—', L: '⏑', X: '◯', name: 'IAST (— / ⏑)' },
-  telugu:     { G: 'U', L: '।', X: '◯', name: 'Telugu (U / ।)' }
+  devanagari: { G: 'ऽ', L: '।', X: '○', name: 'Devanagari (ऽ / ।)' },
+  iast:       { G: '—', L: '⏑', X: '○', name: 'IAST (— / ⏑)' },
+  telugu:     { G: 'U', L: '।', X: '○', name: 'Telugu (U / ।)' }
 };
 
 export function getProsodyMarks(script = 'devanagari') {
   return SCRIPT_PROSODY_MARKS[script] || SCRIPT_PROSODY_MARKS.devanagari;
 }
 
-export function formatPatternMarks(pattern, script = 'devanagari') {
+export function formatPatternMarks(pattern, script = 'devanagari', sep = '\u2009') {
   const m = getProsodyMarks(script);
-  return String(pattern || '')
-    .replace(/G/g, m.G)
-    .replace(/L/g, m.L)
-    .replace(/X/g, m.X);
+  const map = { G: m.G, L: m.L, X: m.X };
+  const chars = Array.from(String(pattern || '')).map(ch => map[ch] ?? ch);
+  return sep ? chars.join(sep) : chars.join('');
 }
 
 /**
  * Normalize user-entered Guru/Laghu patterns across all script notations:
- * G / S / ऽ / U / — -> G;  L / I / । / | / ⏑ -> L;  X / ◯ -> X
+ * G / S / ऽ / U / — -> G;  L / I / । / | / ⏑ -> L;  X / ○ / ◯ -> X
  */
 export function normalizeMeterPattern(input) {
   return String(input || '')
     .trim()
     .replace(/[ऽ—]/g, 'G')
     .replace(/[।|⏑]/g, 'L')
-    .replace(/◯/g, 'X')
+    .replace(/[○◯]/g, 'X')
     .toUpperCase()
     .replace(/[SU]/g, 'G')
     .replace(/I/g, 'L')
@@ -62,8 +61,11 @@ export function normalizeMeterPattern(input) {
  * into the active script's Guru/Laghu marks without altering English em-dashes.
  */
 export function localizeProsodyProse(text, script = 'devanagari') {
-  if (!text || script === 'iast') return text;
+  if (!text) return text;
   const m = getProsodyMarks(script);
+  if (script === 'iast') {
+    return String(text).replace(/◯/g, m.X);
+  }
   return String(text)
     .replace(/Guru \(—\)/g, `Guru (${m.G})`)
     .replace(/Laghu \(⏑\)/g, `Laghu (${m.L})`)
@@ -71,11 +73,12 @@ export function localizeProsodyProse(text, script = 'devanagari') {
     .replace(/Laghu ⏑/g, `Laghu ${m.L}`)
     .replace(/\(—\)/g, `(${m.G})`)
     .replace(/\(⏑\)/g, `(${m.L})`)
-    .replace(/(?:[—⏑◯](?:\s+(?=[—⏑◯]))?)+/g, run => {
+    .replace(/(?:[—⏑○◯](?:\s+(?=[—⏑○◯]))?)+/g, run => {
       if (run === '—') return run;
-      return run.replace(/—/g, m.G).replace(/⏑/g, m.L).replace(/◯/g, m.X);
+      return run.replace(/—/g, m.G).replace(/⏑/g, m.L).replace(/[○◯]/g, m.X);
     })
-    .replace(/⏑/g, m.L);
+    .replace(/⏑/g, m.L)
+    .replace(/◯/g, m.X);
 }
 
 export const GANA_MAP = {
