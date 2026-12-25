@@ -823,7 +823,7 @@ function renderMasterTemplateRow(label, pattern, yati = []) {
         const sym = ch === 'G' ? marks.G : marks.L;
         html += `<span class="tpl-mark ${ch}" title="Syllable ${i + k + 1}: ${ch === 'G' ? `Guru (${marks.G})` : `Laghu (${marks.L})`}">${sym}</span>`;
         if (yatiSet.has(i + k + 1)) {
-          html += `</span><span class="tpl-yati" title="Yati (caesura) after syllable ${i + k + 1}">| यति</span>`;
+          html += `</span><span class="tpl-yati" title="Yati after syllable ${i + k + 1}">| यति</span>`;
           if (k < 2) html += `<span class="tpl-gana-group">`;
         }
       }
@@ -835,7 +835,7 @@ function renderMasterTemplateRow(label, pattern, yati = []) {
       const tip = ch === 'G' ? `Guru (${marks.G})` : (ch === 'L' ? `Laghu (${marks.L})` : `Flexible (${marks.X})`);
       html += `<span class="tpl-mark ${ch}" title="Syllable ${i + 1}: ${tip}">${sym}</span>`;
       if (yatiSet.has(i + 1)) {
-        html += `<span class="tpl-yati" title="Yati (caesura) after syllable ${i + 1}">| यति</span>`;
+        html += `<span class="tpl-yati" title="Yati after syllable ${i + 1}">| यति</span>`;
       }
       i++;
     }
@@ -864,7 +864,7 @@ function renderChandasBanner(verification) {
     : '';
   const famText = fam ? `${fam.name}${famNative ? ` (${famNative})` : ''} • ` : '';
   const yatiText = chandas.yati && chandas.yati.length
-    ? ` • Yati (caesura): ${chandas.yati.join(', ')}`
+    ? ` • Yati: ${chandas.yati.join(', ')}`
     : '';
   const unitLabel = (chandas.type === 'matravrtta' || typeof chandas.syllablesPerPada === 'string')
     ? ''
@@ -1298,7 +1298,7 @@ function renderPadaScansion(padaResult, chandas) {
     </div>`;
 
     if (yatiSet.has(slot.index + 1)) {
-      gridHtml += `<div class="yati-sep" title="Yati (caesura) after syllable ${slot.index + 1}">यति</div>`;
+      gridHtml += `<div class="yati-sep" title="Yati after syllable ${slot.index + 1}">यति</div>`;
     }
   }
   gridEl.innerHTML = gridHtml;

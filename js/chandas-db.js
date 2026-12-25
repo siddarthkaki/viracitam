@@ -161,7 +161,7 @@ export const CHANDAS_DB = [
     yati: [4],
     moods: ['devotional', 'heroic', 'narrative', 'aphoristic'],
     laksana: 'एकादशाक्षरः पादस्त्रिष्टुब् भवति (११ × ४ = ४४ अक्षराणि) ।',
-    description: 'Classic 11-syllable Itihāsa–Purāṇa meter (Mahābhārata, Bhagavadgītā Ch. 11, Rāmāyaṇa, Bhāgavata Purāṇa). Flexible opening with caesura at 4 or 5 and signature cadence — ⏑ — ◯ on syllables 8–11. Parent family of Indravajrā, Upendravajrā, and Upajāti.',
+    description: 'Classic 11-syllable Itihāsa–Purāṇa meter (Mahābhārata, Bhagavadgītā Ch. 11, Rāmāyaṇa, Bhāgavata Purāṇa). Flexible opening with yati at 4 or 5 and signature cadence — ⏑ — ◯ on syllables 8–11. Parent family of Indravajrā, Upendravajrā, and Upajāti.',
     example: [
       'त्वमादिदेवः पुरुषः पुराणः',
       'त्वमस्य विश्वस्य परं निधानम् ।',
@@ -208,7 +208,7 @@ export const CHANDAS_DB = [
     yati: [4],
     moods: ['heroic', 'devotional'],
     laksana: 'मो मो गो गो विद्युन्माला ।',
-    description: 'Eight consecutive heavy (Guru) syllables with a caesura at 4 — solemn, resonant, thunder-like cadence.',
+    description: 'Eight consecutive heavy (Guru) syllables with a yati at 4 — solemn, resonant, thunder-like cadence.',
     example: [
       'वासांस्यत्र स्वर्णाभानि',
       'क्रीडन्त्येते बालाः सर्वे ।',
@@ -667,7 +667,7 @@ export const CHANDAS_DB = [
     yati: [10],
     moods: ['devotional', 'lyrical', 'heroic', 'narrative'],
     laksana: 'भरणभभरलग (20 akṣaras, yati at 10) — ఉత్పలమాల (భ ర న భ భ ర వ).',
-    description: 'Beloved 20-syllable classical vṛtta shared across Sanskrit and Telugu Mahākāvyas (Nannaya, Potana, Tikkana), with caesura at the 10th syllable.',
+    description: 'Beloved 20-syllable classical vṛtta shared across Sanskrit and Telugu Mahākāvyas (Nannaya, Potana, Tikkana), with yati at the 10th syllable.',
     example: [
       'శ్రీరమణీయ రూప శుభ శీల గుణాకర లోకపాలకా'
     ]
@@ -1088,7 +1088,7 @@ function verifyVrttaPada(scanned, chandas, padaIndex, allowPadanta = true) {
   if (yati.length > 0 && syls.length > 0) {
     for (const y of yati) {
       if (syls.length > y && !syls[y].wordStart && !isSandhiJunctionAtYati(syls[y - 1], syls[y])) {
-        notes.push(`Yati advisory at syllable ${y}: classical caesura prefers a word break before "${syls[y].text}".`);
+        notes.push(`Yati advisory at syllable ${y}: classical yati prefers a word break before "${syls[y].text}".`);
       }
     }
   }

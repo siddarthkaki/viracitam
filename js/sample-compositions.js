@@ -8,7 +8,7 @@ export const SAMPLE_COMPOSITIONS = [
     id: 'sample-saraswati',
     title: 'सरस्वती वन्दना (Sarasvatī Vandanā)',
     author: 'Traditional',
-    notes: 'Classic 19-syllable Śārdūlavikrīḍita invocation to Goddess Sarasvatī — notice the yati (caesura) at syllable 12 in every pāda.',
+    notes: 'Classic 19-syllable Śārdūlavikrīḍita invocation to Goddess Sarasvatī — notice the yati at syllable 12 in every pāda.',
     script: 'devanagari',
     stanzas: [
       {
