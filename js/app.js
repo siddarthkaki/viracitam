@@ -52,7 +52,9 @@ import {
 
 import {
   generateVibhaktiTable,
-  joinSandhi
+  joinSandhi,
+  loadVidyutGrammar,
+  isVidyutLoaded
 } from './grammar.js';
 
 import { SAMPLE_COMPOSITIONS } from './sample-compositions.js';
@@ -1918,6 +1920,13 @@ function getActiveLineRemainingPattern() {
   return pr.remainingPattern || '';
 }
 
+function ensureVidyutReady() {
+  if (isVidyutLoaded()) return;
+  loadVidyutGrammar().then(() => {
+    renderVibhaktiTable();
+  });
+}
+
 function renderVibhaktiTable() {
   const outEl = $('vibhakti-output');
   const wordInput = $('vibhakti-word');
@@ -1937,6 +1946,17 @@ function renderVibhaktiTable() {
     outEl.innerHTML = `<div class="empty-state" style="padding:12px;">Could not parse "${escapeHtml(rawWord)}" as a Sanskrit word.</div>`;
     return;
   }
+  if (table.loading) {
+    outEl.innerHTML = `<div class="empty-state" style="padding:12px;">Loading Pāṇinian grammar engine…</div>`;
+    if (state.activeSideTab === 'grammar') {
+      ensureVidyutReady();
+    }
+    return;
+  }
+  if (table.failed || table.unsupported) {
+    outEl.innerHTML = `<div class="empty-state" style="padding:12px;text-align:left;border:1px dashed var(--border-strong);border-radius:6px;background:var(--bg-surface);">${escapeHtml(table.reason)}</div>`;
+    return;
+  }
 
   const remPattern = getActiveLineRemainingPattern();
   const lineLabel = isBhajanMode()
@@ -1949,17 +1969,20 @@ function renderVibhaktiTable() {
       if (!cell.slp) {
         return `<td class="vib-cell-empty">—</td>`;
       }
-      const fit = remPattern ? matchWordToPattern(cell, remPattern) : null;
-      if (fit) fitCount++;
-      const fitClass = fit === 'exact' ? 'fit-exact' : (fit === 'closed' ? 'fit-closed' : '');
-      const patMark = formatPatternMarks(cell.pattern) + (fit === 'closed' ? '*' : '');
-      const tip = `${cell.deva} (${cell.iast}) — ${row.vibhakti.name}, ${cell.syllables} syl, ${cell.matras}m (${cell.pattern}). Click to insert into ${lineLabel}.`;
-      return `<td>
-        <button type="button" class="vib-cell-btn ${fitClass}" data-vib-insert="${escapeHtml(cell.text)}" title="${escapeHtml(tip)}">
-          <span class="vib-cell-word script-${targetScript}">${escapeHtml(cell.text)}</span>
+      const allForms = [cell, ...(cell.alternates || [])];
+      const buttonsHtml = allForms.map((f, fIdx) => {
+        const fit = remPattern ? matchWordToPattern(f, remPattern) : null;
+        if (fit) fitCount++;
+        const fitClass = fit === 'exact' ? 'fit-exact' : (fit === 'closed' ? 'fit-closed' : '');
+        const altClass = fIdx > 0 ? 'vib-cell-alt' : '';
+        const patMark = formatPatternMarks(f.pattern) + (fit === 'closed' ? '*' : '');
+        const tip = `${f.deva} (${f.iast}) — ${row.vibhakti.name}${fIdx > 0 ? ' (optional vikalpa)' : ''}, ${f.syllables} syl, ${f.matras}m (${f.pattern}). Click to insert into ${lineLabel}.`;
+        return `<button type="button" class="vib-cell-btn ${fitClass} ${altClass}" data-vib-insert="${escapeHtml(f.text)}" title="${escapeHtml(tip)}">
+          <span class="vib-cell-word script-${targetScript}">${escapeHtml(f.text)}</span>
           <span class="vib-cell-pat">${escapeHtml(patMark)}</span>
-        </button>
-      </td>`;
+        </button>`;
+      }).join('');
+      return `<td><div class="vib-cell-stack">${buttonsHtml}</div></td>`;
     }).join('');
     return `<tr>
       <td class="vib-row-label" title="${escapeHtml(row.vibhakti.name)}">
@@ -2164,6 +2187,9 @@ function switchSidebarTab(tabId, { revealOnMobile = true } = {}) {
   document.querySelectorAll('.side-panel').forEach(p => {
     p.classList.toggle('active', p.id === `side-${tabId}`);
   });
+  if (tabId === 'grammar') {
+    ensureVidyutReady();
+  }
   if (revealOnMobile && isMobileViewport()) {
     setMobilePane('sidebar');
   } else {
@@ -2837,12 +2863,19 @@ function bindEvents() {
   });
 
   // Vibhakti Table events
-  $('vibhakti-word').addEventListener('input', renderVibhaktiTable);
-  $('vibhakti-gender').addEventListener('change', renderVibhaktiTable);
+  $('vibhakti-word').addEventListener('input', () => {
+    ensureVidyutReady();
+    renderVibhaktiTable();
+  });
+  $('vibhakti-gender').addEventListener('change', () => {
+    ensureVidyutReady();
+    renderVibhaktiTable();
+  });
   document.querySelectorAll('[data-vib-word]').forEach(btn => {
     btn.addEventListener('click', () => {
       $('vibhakti-word').value = btn.dataset.vibWord;
       $('vibhakti-gender').value = btn.dataset.vibGen || 'auto';
+      ensureVidyutReady();
       renderVibhaktiTable();
     });
   });

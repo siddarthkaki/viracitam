@@ -227,8 +227,8 @@ RAW_SYNSETS = [
      "ganDarva hAhA hUhU tumburu apsaras:f surANganA:f urvaSI:f menakA:f ramBA:f"),
 
     ("svargavarga", "1.1.54–58", "agniH", "m", "Fire, flame, Agni, god of fire",
-     "अग्निर्वैश्वानरो वह्निर्वितीहोत्रो धनञ्जयः । कृपीटयोनिर्ज्वलनो जातवेदास्तनूनपात् ॥",
-     "agni vESvAnara vahni vItihotra DanaYjaya jvalana jAtavedas tanUnapAt barhiHSuSman kfSAnu pAvaka anala rohitASva vAyusaKa SiKAvat hutASana hutASa dahana havyavAh SiKin hutaBuj SiKA:f jvAlA:f arci:f"),
+     "अग्निर्वैश्वानरो वह्निर्वीतिहोत्रो धनञ्जयः । कृपीटयोनिर्ज्वलनो जातवेदास्तनूनपात् ॥",
+     "agni vESvAnara vahni vItihotra DanaYjaya jvalana jAtavedas tanUnapAt barhiHSuzman kfSAnu pAvaka anala rohitASva vAyusaKa SiKAvat hutASana hutASa dahana havyavAh SiKin hutaBuj SiKA:f jvAlA:f arci:f"),
 
     ("svargavarga", "1.1.59", "yamaH", "m", "Yama, god of death and justice, Dharma-rāja",
      "धर्मराजः पितृपतिः समवर्ती परेतरट् । कृतान्तो यमुनाभ्राता शमनो यमराड्यमः ॥",
