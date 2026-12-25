@@ -21,51 +21,6 @@ export const TALA_PRESETS = [
 
 export const BHAJAN_TUNES_DB = [
   {
-    id: 'acyutam-keshavam',
-    name: 'Acyutaṁ Keśavam',
-    deva: 'अच्युतं केशवम्',
-    telugu: 'అచ్యుతం కేశవమ్',
-    talaId: 'keherwa',
-    raga: 'Yamunā Kalyāṇī / Bhūpālī',
-    description: 'Beloved lyrical bhajan tune with an alternating 12-syllable / 12-syllable lilting cadence (Keherwa 8-beat groove). Great for serene devotional lyrics.',
-    lines: [
-      { section: 'Pallavi 1', ref: 'अच्युतं केशवं कृष्णदामोदरं' },
-      { section: 'Pallavi 2', ref: 'राम नारायणं जानकीवल्लभम्' },
-      { section: 'Caraṇam 1', ref: 'कः वदति भगवान् न आगच्छति' },
-      { section: 'Caraṇam 2', ref: 'भक्तमीरा यथा न आह्वयति' }
-    ]
-  },
-  {
-    id: 'ayi-giri-nandini',
-    name: 'Ayi Giri Nandini (Mahiṣāsuramardinī)',
-    deva: 'अयि गिरिनन्दिनि',
-    telugu: 'అయి గిరినందిని',
-    talaId: 'adi',
-    raga: 'Revatī / Śivarañjanī (Traditional)',
-    description: 'Vibrant, rapid-fire devotional rhythm with internal rhyming phrases and an iconic concluding refrain line ("Jaya jaya he...").',
-    lines: [
-      { section: 'Line 1', ref: 'अयि गिरिनन्दिनि नन्दितमेदिनि विश्वविनोदिनि नन्दिनुते' },
-      { section: 'Line 2', ref: 'गिरिवरविन्ध्यशिरोऽधिनिवासिनि विष्णुविलासिनि जिष्णुनुते' },
-      { section: 'Line 3', ref: 'भगवति हे शितिकण्ठकुटुम्बिनि भूरिकुटुम्बिनि भूरिकृते' },
-      { section: 'Refrain', ref: 'जय जय हे महिषासुरमर्दिनि रम्यकपर्दिनि शैलसुते' }
-    ]
-  },
-  {
-    id: 'bhaja-govindam',
-    name: 'Bhaja Govindam (Moha Mudgara)',
-    deva: 'भज गोविन्दम्',
-    telugu: 'భజ గోవిందమ్',
-    talaId: 'keherwa',
-    raga: 'Pīlu / Śaṅkarābharaṇam',
-    description: 'Classic 16-mātrā (Pajjhaṭikā / Moric bhajan) chorus and verse cadence — flexible Guru-Laghu substitutions as long as the 16-mātrā swing holds!',
-    lines: [
-      { section: 'Refrain 1', ref: 'भज गोविन्दं भज गोविन्दं' },
-      { section: 'Refrain 2', ref: 'गोविन्दं भज मूढमते' },
-      { section: 'Verse 1', ref: 'सम्प्राप्ते सन्निहिते काले' },
-      { section: 'Verse 2', ref: 'नहि नहि रक्षति डुकृञ्करणे' }
-    ]
-  },
-  {
     id: 'raghupati-raghava',
     name: 'Raghupati Rāghava (Nāmāvali Dhun)',
     deva: 'रघुपति राघव राजाराम',
@@ -81,36 +36,6 @@ export const BHAJAN_TUNES_DB = [
     ]
   },
   {
-    id: 'ganesha-pancharatnam',
-    name: 'Mudākarātta Modakam (Gaṇeśa Pañcaratnam)',
-    deva: 'मुदाकरात्तमोदकम्',
-    telugu: 'ముదాకరాత్తమోదకమ్',
-    talaId: 'adi',
-    raga: 'Ārabhi / Kalyāṇī',
-    description: 'Brisk, joyful rhythmic march (~16 syllables per line in 8+8 halves) popularized as a lively bhajan / stotra.',
-    lines: [
-      { section: 'Line 1', ref: 'मुदाकरात्तमोदकं सदा विमुक्तिसाधकम्' },
-      { section: 'Line 2', ref: 'कलाधरावतंसकं विलासिलोकरक्षकम्' },
-      { section: 'Line 3', ref: 'अनायकैकनायकं विनाशितेभदैत्यकम्' },
-      { section: 'Line 4', ref: 'नताशुभाशुनाशकं नमामि तं विनायकम्' }
-    ]
-  },
-  {
-    id: 'madhurashtakam',
-    name: 'Adharaṁ Madhuram (Madhurāṣṭakam)',
-    deva: 'अधरं मधुरम्',
-    telugu: 'అధరం మధురమ్',
-    talaId: 'dadra',
-    raga: 'Khamāj / Yaman',
-    description: 'Sweet 6-beat waltz-like devotional sway built on repeating "___ madhuram" pairs.',
-    lines: [
-      { section: 'Line 1', ref: 'अधरं मधुरं वदनं मधुरं' },
-      { section: 'Line 2', ref: 'नयनं मधुरं हसितं मधुरम्' },
-      { section: 'Line 3', ref: 'हृदयं मधुरं गमनं मधुरं' },
-      { section: 'Refrain', ref: 'मधुराधिपतेरखिलं मधुरम्' }
-    ]
-  },
-  {
     id: 'bhavayami-kirtana',
     name: 'Carnatic / Telugu Kīrtana (Pallavi–Anupallavi–Caraṇam)',
     deva: 'कीर्तनम् (पल्लवी-अनुपल्लवी-चरणम्)',
@@ -119,10 +44,40 @@ export const BHAJAN_TUNES_DB = [
     raga: 'Māyāmāḷavagauḷa / Mohanam',
     description: 'Traditional South Indian devotional kīrtana structure (like Annamācārya / Tyāgarāja / Purandara Dāsa) with Pallavi, Anupallavi, and Caraṇam.',
     lines: [
-      { section: 'Pallavi', ref: 'भावयामि रघुरामं भव्यसुगुणारामाम्' },
+      { section: 'Pallavi', ref: 'भावयामि रघुरामं भव्यसुगुणारामम्' },
       { section: 'Anupallavi', ref: 'भावुकवितरणपरं पावनचरितं वरम्' },
       { section: 'Caraṇam 1', ref: 'दिनकरकुलतिलकं दिव्यगुणनिकेतनम्' },
       { section: 'Caraṇam 2', ref: 'मुनिजनहृदयनिवासं मन्दहाससुन्दरम्' }
+    ]
+  },
+  {
+    id: 'namavali-sankirtana',
+    name: 'Nāmāvali Saṅkīrtana (Jaya Rādhā Mādhava)',
+    deva: 'नामावली सङ्कीर्तनम्',
+    telugu: 'నామావళీ సంకీర్తనము',
+    talaId: 'keherwa',
+    raga: 'Yaman / Khamāj',
+    description: 'Congregational call-and-response nāmāvali bhajan in 8-beat Bhajani / Keherwa tāla with open, melodic epithets.',
+    lines: [
+      { section: 'Pallavi 1', ref: 'जय राधामाधव कुञ्जविहारिन्' },
+      { section: 'Pallavi 2', ref: 'जय गोपीजनवल्लभ गिरिधर' },
+      { section: 'Caraṇam 1', ref: 'नन्दनन्दन ब्रजजनरञ्जन' },
+      { section: 'Caraṇam 2', ref: 'यमुनातीरविहारिन् माधव' }
+    ]
+  },
+  {
+    id: 'dasarapada-bhajan',
+    name: 'Dāsarapada / Sankeertana (6-Beat Sway)',
+    deva: 'सङ्कीर्तनम् (दासरपदम्)',
+    telugu: 'సంకీర్తనము (దాసరపదము)',
+    talaId: 'dadra',
+    raga: 'Bhūpālī / Mohanam',
+    description: 'Lyrical 6-beat (Dadra / Rūpaka) devotional song structure inspired by Haridāsa and Annamācārya saṅkīrtanas with Pallavi and Caraṇam.',
+    lines: [
+      { section: 'Pallavi', ref: 'भज रे मानस रघुनन्दनम्' },
+      { section: 'Anupallavi', ref: 'दशरथनन्दनमुदारगुणम्' },
+      { section: 'Caraṇam 1', ref: 'करुणासागरं कमलाकारम्' },
+      { section: 'Caraṇam 2', ref: 'शरणागतजनपालनपरम्' }
     ]
   }
 ];

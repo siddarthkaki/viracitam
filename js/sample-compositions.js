@@ -105,27 +105,27 @@ export const SAMPLE_COMPOSITIONS = [
     ]
   },
   {
-    id: 'sample-bhajan-acyutam',
-    title: 'शिवभजनम् (Śiva Bhajan to Acyutaṁ Keśavam Tune)',
+    id: 'sample-bhajan-shiva',
+    title: 'शिवनामावली भजनम् (Śiva Bhajan to Raghupati Rāghava Dhun)',
     author: 'Viracitam Bhajan Example',
-    notes: 'Original Sanskrit Śiva bhajan lyrics composed to the popular "Acyutaṁ Keśavam" bhajan dhun (Keherwa 8-beat tāla) — matches melodic mātrās & singability without strict classical chandas.',
+    notes: 'Original Sanskrit Śiva nāmāvali bhajan lyrics composed to the traditional "Raghupati Rāghava" dhun (Keherwa 8-beat tāla) — matches melodic mātrās & singability without strict classical chandas.',
     script: 'devanagari',
     stanzas: [
       {
         id: 'st-1',
         mode: 'bhajan',
         chandasId: 'anustubh',
-        bhajanTuneId: 'acyutam-keshavam',
+        bhajanTuneId: 'raghupati-raghava',
         bhajanTalaId: 'keherwa',
         bhajanFlexMode: 'singable',
         padas: ['', '', '', ''],
         bhajanLines: [
-          { section: 'Pallavi 1', ref: 'अच्युतं केशवं कृष्णदामोदरं', lyric: 'शङ्करं शशिनं नीलकण्ठं विभुं' },
-          { section: 'Pallavi 2', ref: 'राम नारायणं जानकीवल्लभम्', lyric: 'शूलिनं पावनं पार्वतीवल्लभम्' },
-          { section: 'Caraṇam 1', ref: 'कः वदति भगवान् न आगच्छति', lyric: 'यः स्मरति गिरिशं सदा भक्तिमान्' },
-          { section: 'Caraṇam 2', ref: 'भक्तमीरा यथा न आह्वयति', lyric: 'नित्यमभयं ददाति शङ्करः' }
+          { section: 'Refrain 1', ref: 'रघुपति राघव राजाराम', lyric: 'पशुपति शङ्कर साम्बशिव' },
+          { section: 'Refrain 2', ref: 'पतितपावन सीताराम', lyric: 'पतितपावन गौरीनाथ' },
+          { section: 'Antarā 1', ref: 'सुन्दरविग्रह मेघश्याम', lyric: 'सुन्दरविग्रह भस्मगात्र' },
+          { section: 'Antarā 2', ref: 'गङ्गातुलसी शालग्राम', lyric: 'गङ्गाधर कैलासनाथ' }
         ],
-        meaning: 'I adore Śaṅkara, moon-crested, blue-throated, all-pervading, trident-bearing, pure, beloved of Pārvatī; in the heart of whoever remembers the Lord of the mountain with devotion, the compassionate One ever dwells.'
+        meaning: 'Lord of beings, auspicious Śaṅkara with Mother Ambā, purifier of the fallen, Lord of Gaurī; fair-formed, ash-anointed bearer of the Gaṅgā, Lord of Kailāsa.'
       }
     ]
   }

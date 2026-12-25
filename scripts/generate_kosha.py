@@ -3,10 +3,9 @@
 Viracitam — Clean, Public-Domain-Derived 24-Varga Amarakośa & Classical Kośa Builder
 Zero external dependencies (pure Python stdlib).
 
-All Sanskrit lexical entries and classical śloka citations derive from Amarasiṁha's
-ancient Amarakośa (Nāmaliṅgānuśāsanam, c. 4th–5th c. CE — Public Domain) and
-standard classical Sanskrit lexicography. Original compilation & English glosses
-authored for Viracitam under the MIT License.
+All Sanskrit lexical entries and classical śloka citations derive strictly from
+Amarasiṁha's Amarakośa (Nāmaliṅgānuśāsanam — Public Domain). Original
+compilation & English glosses authored for Viracitam under the MIT License.
 """
 
 import json
@@ -156,59 +155,59 @@ RAW_SYNSETS = [
     # =========================================================================
     ("svargavarga", "1.1.6", "svargaH", "m", "Heaven, paradise, celestial abode",
      "स्वरव्ययं स्वर्गनाकत्रिदिवत्रिदशालयाः । सुरलोको द्योदिवौ द्वे स्त्रियां क्लीबे त्रिविष्टपम् ॥",
-     "svarga svar:ind nAka tridiva tridaSAlaya suraloka dyo:f div:f trivizwapa:n devaloka amarAvatI:f"),
+     "svarga svar:ind nAka tridiva tridaSAlaya suraloka dyo:f div:f trivizwapa:n"),
 
-    ("svargavarga", "1.1.7–9", "devaH", "m", "God, deity, immortal, celestial being, lord",
+    ("svargavarga", "1.1.7–9", "devaH", "m", "God, deity, immortal, celestial being",
      "अमरा निर्जरा देवास्त्रिदशा विबुधाः सुराः । सुपर्वाणः सुमनसस्त्रिदिवेशा दिवौकसः ॥",
-     "deva amara nirjara tridaSa vibuDa sura suparvan sumanas tridiveSa divOkas Aditeya divizad amartya gIrvARa vfndAraka dEvata:n devatA:f ISa praBu Bagavat"),
+     "deva amara nirjara tridaSa vibuDa sura suparvan sumanas tridiveSa divOkas Aditeya divizad leKa aditinandana Aditya fBu asvapna amartya amftAnDas barhirmuKa kratuBuj gIrvARa dAnavAri vfndAraka dEvata:n"),
 
     ("svargavarga", "1.1.12", "asuraH", "m", "Demon, titan, asura, anti-god",
      "असुरा दैत्यदैतेयदनुजेन्द्रारिदानवाः । शुक्रशिष्या दितिसुताः पूर्वदेवाः सुरद्विषः ॥",
-     "asura dEtya dEteya danuja dAnava ditisuta pUrvadeva suradviz rAkzasa niSAcara yAtuDAna"),
+     "asura dEtya dEteya danuja indrAri dAnava SukraSizya ditisuta pUrvadeva suradviz"),
 
     ("svargavarga", "1.1.13–15", "budDaH", "m", "Buddha, enlightened one, awakened sage",
      "सर्वज्ञः सुगतो बुद्धो धर्मराजस्तथागतः । समन्तभद्रो भगवान् मारजिल्लोकजिज्जिनः ॥",
-     "budDa sarvajYa sugata DarmarAja taTAgata samantaBadra jina SAkyamuni gOtama"),
+     "budDa sarvajYa sugata DarmarAja taTAgata samantaBadra Bagavat mArajit lokajit jina SAkyamuni gOtama"),
 
     ("svargavarga", "1.1.16–17", "brahmA", "m", "Brahmā, the Creator, grandfather of worlds",
      "ब्रह्मात्मभूः सुरज्येष्ठः परमेष्ठी पितामहः । हिरण्यगर्भो लोकेशः स्वयम्भूश्चतुराननः ॥",
-     "brahman AtmaBU surajyezWa paramezWin pitAmaha hiraRyagarBa lokeSa svayamBU caturAnana caturmuKa DAtf abjayoni druhiRa viriYci kamalAsana srazwf prajApati veDas viDi"),
+     "brahman AtmaBU surajyezWa paramezWin pitAmaha hiraRyagarBa lokeSa svayamBU caturAnana DAtf abjayoni druhiRa viriYci kamalAsana srazwf prajApati veDas viDAtf viSvasfj viDi"),
 
-    ("svargavarga", "1.1.18–22", "vizRuH", "m", "Viṣṇu, Nārāyaṇa, Kṛṣṇa, Hari, the Preserver",
+    ("svargavarga", "1.1.18–22", "vizRuH", "m", "Viṣṇu, Nārāyaṇa, Kṛṣṇa, the Preserver",
      "विष्णुर्नारायणः कृष्णो वैकुण्ठो विष्टरश्रवाः । दामोदरो हृषीकेशः केशवो माधवः स्वभूः ॥",
-     "vizRu nArAyaRa kfzRa vEkuRWa dAmodara hfzIkeSa keSava mADava svayamBU dEtyAri puRqarIkAkza govinda garuqaDvaja pItAmbara acyuta SArNgin vizvaksena janArdana upendra cakrapARi caturBuja padmanABa maDuripu vAsudeva trivikrama dEvakInandana SrIpati puruzottama hari mukunda murAri ramApati viBu"),
+     "vizRu nArAyaRa kfzRa vEkuRWa vizwaraSravas dAmodara hfzIkeSa keSava mADava svaBU dEtyAri puRqarIkAkza govinda garuqaDvaja pItAmbara acyuta SArNgin vizvaksena janArdana upendra cakrapARi caturBuja padmanABa maDuripu vAsudeva trivikrama dEvakInandana SOri SrIpati puruzottama vanamAlin aDokzaja mukunda muramardana"),
 
-    ("svargavarga", "1.1.25–27", "kAmadevaH", "m", "Kāmadeva, Cupid, god of love and desire",
+    ("svargavarga", "1.1.25–27", "kAmaH", "m", "Kāma, Cupid, god of love and desire",
      "मदनो मन्मथो मारः प्रद्युम्नो मीनकेतनः । कन्दर्पो दर्पकोऽनङ्गः कामः पञ्चशरः स्मरः ॥",
-     "kAmadeva madana manmaTa mAra pradyumna mInaketana kandarpa darpaka anaNga kAma paYcaSara smara manasija kusumezu ananyaja puzpaDanvan ratipati makaraDvaja"),
+     "kAma madana manmaTa mAra pradyumna mInaketana kandarpa darpaka anaNga paYcaSara smara SambarAri manasija kusumezu ananyaja puzpaDanvan ratipati makaraDvaja"),
 
     ("svargavarga", "1.1.29", "lakzmIH", "f", "Lakṣmī, Śrī, goddess of fortune, wealth, and beauty",
      "लक्ष्मीः पद्मालया पद्मा कमला श्रीर्हरिप्रिया । इन्दिरा लोकमाता मा क्षीरोदतनया रमा ॥",
-     "lakzmI padmAlayA padmA kamalA SrI haripriyA indirA lokamAtf mA ramA jalaDijA kamalAsanA BArgavI caYcalA"),
+     "lakzmI padmAlayA padmA kamalA SrI haripriyA indirA lokamAtf mA kzIrodatanayA ramA"),
 
-    ("svargavarga", "1.1.29", "garuqaH", "m", "Garuḍa, divine eagle, king of birds, mount of Viṣṇu",
+    ("svargavarga", "1.1.30", "garuqaH", "m", "Garuḍa, divine eagle, king of birds, mount of Viṣṇu",
      "गरुत्मान् गरुडस्तार्क्ष्यो वैनतेयः खगेश्वरः । नागान्तको विष्णुरथः सुपर्णः पन्नगाशनः ॥",
      "garuqa garutmat tArkzya vEnateya KageSvara nAgAntaka vizRuraTa suparRa pannagASana"),
 
-    ("svargavarga", "1.1.30–35", "SivaH", "m", "Śiva, Maheśvara, Śaṅkara, Rudra, auspicious Lord",
+    ("svargavarga", "1.1.31–35", "SivaH", "m", "Śiva, Maheśvara, Śaṅkara, Rudra, auspicious Lord",
      "शम्भुरीशः पशुपतिः शिवः शूली महेश्वरः । ईश्वरः शर्व ईशानः शङ्करश्चन्द्रशेखरः ॥",
-     "Siva SamBu ISa paSupati SUlin maheSvara ISvara Sarva ISAna SaNkara candraSeKara BUteSa KaRqaparaSu girISa giriSa mfqa mftyuYjaya kfttivAsas pinAkin pramaTADipa ugra kapardin SrIkaRWa SitikaRWa kapAlaBft vAmadeva mahAdeva virUpAkza trilocana rudra hara smarahara nIlakaRWa umApati gaNgADara vyomakeSa"),
+     "Siva SamBu ISa paSupati SUlin maheSvara ISvara Sarva ISAna SaNkara candraSeKara BUteSa KaRqaparaSu girISa giriSa mfqa mftyuYjaya kfttivAsas pinAkin pramaTADipa ugra kapardin SrIkaRWa SitikaRWa kapAlaBft vAmadeva mahAdeva virUpAkza trilocana nIlalohita hara smarahara Barga tryambaka tripurAntaka gaNgADara vyomakeSa Bava sTARu rudra umApati"),
 
-    ("svargavarga", "1.1.36–37", "pArvatI", "f", "Pārvatī, Devī, Durgā, Umā, Śakti, Mother Goddess",
+    ("svargavarga", "1.1.36–37", "pArvatI", "f", "Pārvatī, Umā, Gaurī, Durgā, Mother Goddess",
      "उमा कात्यायनी गौरी काली हैमवतीश्वरी । शिवा भवानी रुद्राणी शर्वाणी सर्वमङ्गला ॥",
-     "pArvatI devI umA kAtyAyanI gOrI kAlI hEmavatI ISvarI SivA BavAnI rudrARI SarvARI sarvamaNgalA aparRA durgA mfqAnI caRqikA ambikA Sakti girisutA SElajA kAlikA"),
+     "pArvatI umA kAtyAyanI gOrI kAlI hEmavatI ISvarI SivA BavAnI rudrARI SarvARI sarvamaNgalA aparRA durgA mfqAnI caRqikA ambikA AryA dAkzAyaRI girijA"),
 
-    ("svargavarga", "1.1.38", "gaReSaH", "m", "Gaṇeśa, Vināyaka, Gaṇapati, remover of obstacles",
+    ("svargavarga", "1.1.38", "vinAyakaH", "m", "Vināyaka, Gaṇādhipa, remover of obstacles",
      "विनायको विघ्नराजद्वैमातुरगणाधिपाः । अप्येकदन्तहेरम्बलम्बोदरगजाननाः ॥",
-     "gaReSa vinAyaka viGnarAja dvEmAtura gaRADipa ekadanta heramba lambodara gajAnana gaRapati vakratuRqa viGneSvara gajamuKa sumuKa"),
+     "vinAyaka viGnarAja dvEmAtura gaRADipa ekadanta heramba lambodara gajAnana"),
 
-    ("svargavarga", "1.1.39", "kArtikeyaH", "m", "Kārtikeya, Skanda, Subrahmaṇya, Murugan, god of war",
+    ("svargavarga", "1.1.39–40", "kArtikeyaH", "m", "Kārtikeya, Skanda, Guha, god of war",
      "कार्तिकेयो महासेनः शरजन्मा षडाननः । पार्वतीनन्दनः स्कन्दः सेनानीरग्निभूर्गुहः ॥",
-     "kArtikeya mahAsena Sarajanman zaqAnana skanda senAnI agniBU guha bAhuleya kumAra zaRmuKa subrahmaRya"),
+     "kArtikeya mahAsena Sarajanman zaqAnana pArvatInandana skanda senAnI agniBU guha bAhuleya tArakajit viSAKa SiKivAhana kumAra"),
 
     ("svargavarga", "1.1.42–44", "indraH", "m", "Indra, king of the gods, lord of heaven and rain",
      "इन्द्रो मरुत्वान् मघवा बिडौजाः पाकशासनः । वृद्धश्रवाः सुनासीरः पुरुहूतः पुरन्दरः ॥",
-     "indra marutvat maGavan biqOjas pAkaSAsana puruhUta purandara jizRu leKarzaBa Sakra Satamanyu divaspati suvrAja vAsava vajrin sahasrAkza balArAti SacIpati"),
+     "indra marutvat maGavan biqOjas pAkaSAsana vfdDaSravas sunAsIra puruhUta purandara jizRu leKarzaBa Sakra Satamanyu divaspati sutrAman vajrin vAsava vftrahan surapati balArAti SacIpati svArAj sahasrAkza"),
 
     ("svargavarga", "1.1.47", "vajram", "n", "Thunderbolt, diamond, weapon of Indra",
      "ह्रादिनी वज्रमस्त्री स्यात्कुलिशं भिदुरं पविः । शतकोटिः स्वरुः शम्बो दम्भोलिरशनिर्द्वयोः ॥",
@@ -216,27 +215,31 @@ RAW_SYNSETS = [
 
     ("svargavarga", "1.1.48", "amftam", "n", "Nectar, ambrosia, elixir of immortality",
      "पीयूषममृतं सुधा ।",
-     "amfta pIyUza suDA:f soma:m"),
+     "amfta pIyUza suDA:f"),
 
-    ("svargavarga", "1.1.49", "devagaNgA", "f", "Celestial Gaṅgā, Milky Way, heavenly river",
+    ("svargavarga", "1.1.49", "mandAkinI", "f", "Celestial Gaṅgā, Milky Way, heavenly river",
      "मन्दाकिनी वियद्गङ्गा स्वर्णदी सुरदीर्घिका ।",
-     "mandAkinI viyadgaNgA svarRadI suradIrGikA AkASagaNgA"),
+     "mandAkinI viyadgaNgA svarRadI suradIrGikA"),
 
-    ("svargavarga", "1.1.50", "ganDarvaH", "m", "Celestial musician, gandharva, heavenly nymph, apsaras",
-     "स्वर्गवेश्याश्चाप्सरसः ।",
-     "ganDarva hAhA hUhU tumburu apsaras:f surANganA:f urvaSI:f menakA:f ramBA:f"),
+    ("svargavarga", "1.1.52–53", "ganDarvaH", "m", "Celestial musician, gandharva, heavenly nymph, apsaras",
+     "हाहा हूहूश्चैवमाद्या गन्धर्वास्त्रिदिवौकसः । स्वर्वेश्याश्चाप्सरसः ॥",
+     "ganDarva hAhA hUhU apsaras:f svarveSyA:f"),
 
-    ("svargavarga", "1.1.54–58", "agniH", "m", "Fire, flame, Agni, god of fire",
+    ("svargavarga", "1.1.54–57", "agniH", "m", "Fire, Agni, god of fire",
      "अग्निर्वैश्वानरो वह्निर्वीतिहोत्रो धनञ्जयः । कृपीटयोनिर्ज्वलनो जातवेदास्तनूनपात् ॥",
-     "agni vESvAnara vahni vItihotra DanaYjaya jvalana jAtavedas tanUnapAt barhiHSuzman kfSAnu pAvaka anala rohitASva vAyusaKa SiKAvat hutASana hutASa dahana havyavAh SiKin hutaBuj SiKA:f jvAlA:f arci:f"),
+     "agni vESvAnara vahni vItihotra DanaYjaya kfpIwayoni jvalana jAtavedas tanUnapAt barhiHSuzman kfSAnu pAvaka anala rohitASva vAyusaKa SiKAvat ASuSukzaRi hiraRyaretas hutaBuj dahana havyavAhana saptArcis damUnas citraBAnu viBAvasu Suci"),
+
+    ("svargavarga", "1.1.58", "jvAlA", "f", "Flame, blaze, tongue of fire",
+     "अर्चिर्हेतिः शिखा स्त्रियाम् । ज्वाला कीला ॥",
+     "jvAlA kIlA arcis heti SiKA"),
 
     ("svargavarga", "1.1.59", "yamaH", "m", "Yama, god of death and justice, Dharma-rāja",
      "धर्मराजः पितृपतिः समवर्ती परेतरट् । कृतान्तो यमुनाभ्राता शमनो यमराड्यमः ॥",
      "yama DarmarAja pitfpati samavartin kftAnta Samana antaka kAla daRqaDara"),
 
-    ("svargavarga", "1.1.62–65", "vAyuH", "m", "Wind, air, breeze, vital breath, Vāyu",
+    ("svargavarga", "1.1.62–65", "vAyuH", "m", "Wind, air, breeze, Vāyu",
      "श्वसनः स्पर्शनो वायुर्मातरिश्वा सदागतिः । पृषदश्वो गन्धवहो गन्धवाहोऽनिलाशुगौ ॥",
-     "vAyu Svasana sparSana mAtariSvan sadAgati ganDavaha ganDavAha anila ASuga samIra mAruta marut jagatprARa samIraRa naBasvat vAta pavana pavamAna prabaYjana prARa"),
+     "vAyu Svasana sparSana mAtariSvan sadAgati pfzadaSva ganDavaha ganDavAha anila ASuga samIra mAruta marut jagatprARa samIraRa naBasvat vAta pavana pavamAna prabaYjana"),
 
     ("svargavarga", "1.1.66", "vegaH", "m", "Speed, swiftness, velocity, rapid motion",
      "रंहस्तरसी तु रयः स्यदः । जवो वेगः ।",
@@ -251,7 +254,7 @@ RAW_SYNSETS = [
     # =========================================================================
     ("vyomavarga", "1.2.1–2", "AkASaH", "n", "Sky, space, ether, firmament, heaven",
      "द्योदिवौ द्वे स्त्रियामभ्रं व्योम पुष्करमम्बरम् । नभोऽन्तरिक्षं गगनमनन्तं सुरवर्त्म खम् ॥",
-     "AkASa vyoman aBra puzkara ambara naBas antarikza gagana ananta suravartman Ka viyat vizRupada tArApaTa:m dyo:f div:f meGavartman SUnya"),
+     "AkASa vyoman aBra puzkara ambara naBas antarikza gagana ananta suravartman Ka viyat vizRupada tArApaTa:m dyo:f div:f"),
 
     # =========================================================================
     # 1.3 DIGVARGA (Directions, Clouds, Moon, Stars, Sun, Light)
@@ -278,7 +281,7 @@ RAW_SYNSETS = [
 
     ("digvarga", "1.3.17", "jyotsnA", "f", "Moonlight, moonbeam",
      "चन्द्रिका कौमुदी ज्योत्स्ना ।",
-     "jyotsnA candrikA kOmudI candrapraBA indukAnti"),
+     "jyotsnA candrikA kOmudI"),
 
     ("digvarga", "1.3.21", "tArA", "f", "Star, constellation, asterism",
      "नक्षत्रमृक्षं भं तारा तारकाप्युडु वा स्त्रियाम् ।",
@@ -359,7 +362,7 @@ RAW_SYNSETS = [
     # =========================================================================
     ("shabdadivarga", "1.6.1", "sarasvatI", "f", "Sarasvatī, goddess of speech, learning, and speech itself",
      "ब्राह्मी तु भारती भाषा गीर्वाग्वाणी सरस्वती ।",
-     "sarasvatI brAhmI BAratI BAzA gir vAc vARI SAradA vAgdevI vAgISvarI vIRApARi"),
+     "sarasvatI brAhmI BAratI BAzA gir vAc vARI"),
 
     ("shabdadivarga", "1.6.1–2", "vacanam", "n", "Speech, word, statement, utterance, voice",
      "व्याहार उक्तिर्लपितं भाषितं वचनं वचः ।",
@@ -829,8 +832,8 @@ def main():
 
     output = {
         "meta": {
-            "source": "Viracitam Public-Domain Amarakośa Compilation (MIT License)",
-            "license": "MIT / Public Domain (Amarasiṁha's Amarakośa, c. 400 CE)",
+            "source": "Amarakośa (Nāmaliṅgānuśāsanam, Amarasiṁha)",
+            "license": "MIT / Public Domain (Amarakośa)",
             "synsets": len(entries),
             "words": total_words
         },

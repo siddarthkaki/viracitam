@@ -350,7 +350,7 @@ export const CHANDAS_DB = [
     yati: [],
     moods: ['swift', 'devotional'],
     laksana: 'दोधकमिच्छति भत्रितयाद्गौ ।',
-    description: 'Bounding dactylic meter (three bha-gaṇas + two gurus), famous in Śaṅkara’s Bhaja Govindam and devotional chants.',
+    description: 'Bounding dactylic meter (three bha-gaṇas + two gurus), used in crisp devotional stotras and guru-stutis.',
     example: [
       'शङ्करदेशिक मम शरणं त्वम्'
     ]
@@ -879,12 +879,17 @@ function verifyAnustubhPada(scanned, padaIndex, allowPadanta = true) {
     const s234 = pat.slice(1, 4);
     const s567 = pat.slice(4, 7);
 
-    // Syllables 2-3-4 cannot be na-gaṇa (LLL) or sa-gaṇa (LLG) in even pādas, nor ja-gaṇa (LGL) in general
+    // Classical Anuṣṭubh (Piṅgala Chandaḥśāstra 5.10–11):
+    // Syllables 2–4 avoid na-gaṇa (LLL) in all pādas, and sa-gaṇa (LLG) / ra-gaṇa (GLG) in even pādas.
+    // Note: ja-gaṇa (LGL) on syllables 2–4 of even pādas is fully valid (e.g. Gītā 1.1 "किमकुर्वत सञ्जय").
     if (s234 === 'LLL') {
-      notes.push('Syllables 2–4 form na-gaṇa (⏑⏑⏑), traditionally avoided in Anuṣṭubh.');
+      notes.push('Syllables 2–4 form na-gaṇa (⏑⏑⏑), traditionally avoided in Anuṣṭubh (Piṅgala 5.10).');
       slots[1].status = 'warn'; slots[2].status = 'warn'; slots[3].status = 'warn';
-    } else if (s234 === 'LGL' && !isOdd) {
-      notes.push('Syllables 2–4 form ja-gaṇa (⏑—⏑), traditionally avoided in even pādas.');
+    } else if (!isOdd && s234 === 'LLG') {
+      notes.push('Syllables 2–4 form sa-gaṇa (⏑⏑—), traditionally avoided in even pādas (Piṅgala 5.10).');
+      slots[1].status = 'warn'; slots[2].status = 'warn'; slots[3].status = 'warn';
+    } else if (!isOdd && s234 === 'GLG') {
+      notes.push('Syllables 2–4 form ra-gaṇa (—⏑—), traditionally forbidden in even pādas (Piṅgala 5.11).');
       slots[1].status = 'warn'; slots[2].status = 'warn'; slots[3].status = 'warn';
     }
 
@@ -1019,6 +1024,16 @@ function verifyMatravrttaPada(scanned, chandas, padaIndex) {
 // ---------------------------------------------------------------------------
 // Akṣaravṛtta (Samavṛtta / Ardhasamavṛtta / Upajāti / Custom) Verifier
 // ---------------------------------------------------------------------------
+const YATI_SANDHI_PREFIX_RE = /^(?:r[kKgGNcCjJYwWqQRtTdDnpPbBmyrlvSzsh]|Sc|SC|zw|zW|st|sT|SS|zz|ss|cc|cC|jj|ww|qq|ll|dD|gG|qQ|bB|dg|db|dn|dm|Nm|Rn|mm|nn|tk|tp|ts|kp|kt|pt|cS|YS|YC|Yj|')/;
+
+function isSandhiJunctionAtYati(prevSyl, curSyl) {
+  if (!curSyl || !curSyl.slp) return false;
+  if (prevSyl && prevSyl.slp && (prevSyl.slp.endsWith('M') || prevSyl.slp.endsWith('H'))) {
+    return true;
+  }
+  return YATI_SANDHI_PREFIX_RE.test(curSyl.slp);
+}
+
 function verifyVrttaPada(scanned, chandas, padaIndex, allowPadanta = true) {
   const expected = chandas.patterns[padaIndex % chandas.patterns.length];
   const syls = scanned.syllables;
@@ -1069,10 +1084,10 @@ function verifyVrttaPada(scanned, chandas, padaIndex, allowPadanta = true) {
     notes.push(`Too many syllables: ${syls.length} found, ${expected.length} required.`);
   }
 
-  // Check yati (caesura) advisory: ideally a word boundary occurs right at yati index
+  // Check yati (caesura) advisory: word break or sandhi-fused word boundary at yati index
   if (yati.length > 0 && syls.length > 0) {
     for (const y of yati) {
-      if (syls.length > y && !syls[y].wordStart) {
+      if (syls.length > y && !syls[y].wordStart && !isSandhiJunctionAtYati(syls[y - 1], syls[y])) {
         notes.push(`Yati advisory at syllable ${y}: classical caesura prefers a word break before "${syls[y].text}".`);
       }
     }

@@ -353,7 +353,7 @@ function makeDefaultBhajanLines(tune) {
 
 function normalizeStanza(s) {
   const mode = s.mode === 'bhajan' ? 'bhajan' : 'chandas';
-  const tuneId = s.bhajanTuneId || 'acyutam-keshavam';
+  const tuneId = s.bhajanTuneId || 'raghupati-raghava';
   const customTune = s.customTune || null;
   const tune = getBhajanTuneById(tuneId, customTune);
 
@@ -382,7 +382,7 @@ function normalizeStanza(s) {
   };
 }
 
-function createBlankComposition({ mode = 'chandas', chandasId = 'anustubh', bhajanTuneId = 'acyutam-keshavam' } = {}) {
+function createBlankComposition({ mode = 'chandas', chandasId = 'anustubh', bhajanTuneId = 'raghupati-raghava' } = {}) {
   const tune = getBhajanTuneById(bhajanTuneId);
   return {
     id: uid('comp'),
@@ -2590,7 +2590,7 @@ function bindEvents() {
     const wipeAll = $('clear-all-drafts').checked;
     const curMode = isBhajanMode() ? 'bhajan' : 'chandas';
     const curChandasId = wipeAll ? 'anustubh' : getActiveChandas().id;
-    const curTuneId = wipeAll ? 'acyutam-keshavam' : getActiveTune().id;
+    const curTuneId = wipeAll ? 'raghupati-raghava' : getActiveTune().id;
 
     clearTimeout(state.saveTimer);
     if (wipeAll) {

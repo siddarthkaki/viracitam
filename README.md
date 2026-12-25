@@ -21,7 +21,7 @@ Then open **http://127.0.0.1:8080** in your browser.
 - **Live Guru-Laghu Scansion & Verification**
   - Visual syllable-by-syllable alignment directly beneath every pāda, with trika gaṇas (`य म त र ज भ न स`), yati (caesura) dividers, cross-word conjunct cluster (*saṁyoga*) detection, and toggleable *pādānta-guru*.
 - **Bhajan Mode (Melodic Tune / Dhun Composition)**
-  - Compose new Sanskrit or Telugu devotional lyrics to existing bhajan tunes (*Acyutaṁ Keśavam*, *Ayi Giri Nandini*, *Bhaja Govindam*, *Raghupati Rāghava*, *Gaṇeśa Pañcaratnam*, *Madhurāṣṭakam*, *Carnatic / Telugu Kīrtana*), or paste **any existing bhajan's lyrics** to extract a reusable custom tune template.
+  - Compose new Sanskrit or Telugu devotional lyrics to non-chandas bhajan & kīrtana tunes (*Raghupati Rāghava* Nāmāvali, *Carnatic / Telugu Kīrtana*, *Nāmāvali Saṅkīrtana*, *Dāsarapada / Sankeertana*), or paste **any existing bhajan's lyrics** to extract a reusable custom tune template.
   - Aligns your new syllables directly beneath the original reference tune syllables, scores **mātrā & melodic singability**, supports editable sections (*Pallavi*, *Anupallavi*, *Caraṇam*) and arbitrary line counts, and includes a built-in **Web Audio Tāla Beat Pulse**.
 - **Meter-Aware Lexicon (`कोशः Lexicon` — Amarakośa Nouns & Kriyāpadāni Verbs)**
   - **Amarakośa Nouns:** All 3 Kāṇḍas & 24 Vargas (2,000 words) with classic Amarakośa verses, English glosses, clickable headwords & synonyms, casual phonetic search (`shreshtham`, `kapi`, `monkey`, `king`, `ganesha`), and one-click `विभक्ति` jump to declensions.
