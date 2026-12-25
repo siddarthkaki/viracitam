@@ -23,6 +23,61 @@ import {
   detectScript
 } from './translit.js';
 
+export const SCRIPT_PROSODY_MARKS = {
+  devanagari: { G: 'ऽ', L: '।', X: '◯', name: 'Devanagari (ऽ / ।)' },
+  iast:       { G: '—', L: '⏑', X: '◯', name: 'IAST (— / ⏑)' },
+  telugu:     { G: 'U', L: '।', X: '◯', name: 'Telugu (U / ।)' }
+};
+
+export function getProsodyMarks(script = 'devanagari') {
+  return SCRIPT_PROSODY_MARKS[script] || SCRIPT_PROSODY_MARKS.devanagari;
+}
+
+export function formatPatternMarks(pattern, script = 'devanagari') {
+  const m = getProsodyMarks(script);
+  return String(pattern || '')
+    .replace(/G/g, m.G)
+    .replace(/L/g, m.L)
+    .replace(/X/g, m.X);
+}
+
+/**
+ * Normalize user-entered Guru/Laghu patterns across all script notations:
+ * G / S / ऽ / U / — -> G;  L / I / । / | / ⏑ -> L;  X / ◯ -> X
+ */
+export function normalizeMeterPattern(input) {
+  return String(input || '')
+    .trim()
+    .replace(/[ऽ—]/g, 'G')
+    .replace(/[।|⏑]/g, 'L')
+    .replace(/◯/g, 'X')
+    .toUpperCase()
+    .replace(/[SU]/g, 'G')
+    .replace(/I/g, 'L')
+    .replace(/[^GLX]/g, '');
+}
+
+/**
+ * Localize prose containing canonical IAST prosody symbols (— / ⏑ / ◯)
+ * into the active script's Guru/Laghu marks without altering English em-dashes.
+ */
+export function localizeProsodyProse(text, script = 'devanagari') {
+  if (!text || script === 'iast') return text;
+  const m = getProsodyMarks(script);
+  return String(text)
+    .replace(/Guru \(—\)/g, `Guru (${m.G})`)
+    .replace(/Laghu \(⏑\)/g, `Laghu (${m.L})`)
+    .replace(/Guru —/g, `Guru ${m.G}`)
+    .replace(/Laghu ⏑/g, `Laghu ${m.L}`)
+    .replace(/\(—\)/g, `(${m.G})`)
+    .replace(/\(⏑\)/g, `(${m.L})`)
+    .replace(/(?:[—⏑◯](?:\s+(?=[—⏑◯]))?)+/g, run => {
+      if (run === '—') return run;
+      return run.replace(/—/g, m.G).replace(/⏑/g, m.L).replace(/◯/g, m.X);
+    })
+    .replace(/⏑/g, m.L);
+}
+
 export const GANA_MAP = {
   LGG: { name: 'य', iast: 'ya', telugu: 'య' },
   GGG: { name: 'म', iast: 'ma', telugu: 'మ' },
@@ -35,27 +90,27 @@ export const GANA_MAP = {
 };
 
 export const GANA_PATTERNS = {
-  'य': 'LGG', ya: 'LGG',
-  'म': 'GGG', ma: 'GGG',
-  'त': 'GGL', ta: 'GGL',
-  'र': 'GLG', ra: 'GLG',
-  'ज': 'LGL', ja: 'LGL',
-  'भ': 'GLL', bha: 'GLL',
-  'न': 'LLL', na: 'LLL',
-  'स': 'LLG', sa: 'LLG',
-  'ल': 'L', la: 'L', L: 'L',
-  'ग': 'G', ga: 'G', G: 'G'
+  'य': 'LGG', 'య': 'LGG', ya: 'LGG',
+  'म': 'GGG', 'మ': 'GGG', ma: 'GGG',
+  'त': 'GGL', 'త': 'GGL', ta: 'GGL',
+  'र': 'GLG', 'ర': 'GLG', ra: 'GLG',
+  'ज': 'LGL', 'జ': 'LGL', ja: 'LGL',
+  'भ': 'GLL', 'భ': 'GLL', bha: 'GLL',
+  'न': 'LLL', 'న': 'LLL', na: 'LLL',
+  'स': 'LLG', 'స': 'LLG', sa: 'LLG',
+  'ल': 'L', 'ల': 'L', la: 'L', L: 'L',
+  'ग': 'G', 'గ': 'G', ga: 'G', G: 'G'
 };
 
 /**
- * Convert a space-separated gaṇa formula (e.g. "म स ज स त त ग") to a G/L string.
+ * Convert a space-separated gaṇa formula (e.g. "म स ज स त त ग") or G/L/S/I/U/I string to a G/L string.
  */
 export function ganasToPattern(formula) {
   return formula
     .trim()
     .split(/[\s,\-–]+/)
     .filter(Boolean)
-    .map(tok => GANA_PATTERNS[tok] ?? tok.toUpperCase().replace(/[^GLX]/g, ''))
+    .map(tok => GANA_PATTERNS[tok] ?? normalizeMeterPattern(tok))
     .join('');
 }
 

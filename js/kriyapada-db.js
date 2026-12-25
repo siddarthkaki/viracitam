@@ -7,7 +7,7 @@
  */
 
 import { fromSlp1, toSlp1 } from './translit.js';
-import { getWordProsody } from './prosody.js';
+import { getWordProsody, normalizeMeterPattern } from './prosody.js';
 import { matchWordToPattern } from './amarakosha-db.js';
 
 function stripDiacritics(str) {
@@ -403,7 +403,7 @@ export function searchKriyapadani({ query = '', meterPattern = '', maxResults = 
   const qPlain = stripDiacritics(qRaw);
   const qFuzzy = fuzzyPhonetic(qRaw);
   const qSlp = qRaw ? toSlp1(qRaw, 'auto').toLowerCase() : '';
-  const cleanMeter = meterPattern.trim().toUpperCase().replace(/[^GLX]/g, '');
+  const cleanMeter = normalizeMeterPattern(meterPattern);
 
   const results = [];
 

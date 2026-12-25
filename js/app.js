@@ -10,6 +10,12 @@ import {
 } from './translit.js';
 
 import {
+  getProsodyMarks,
+  formatPatternMarks as formatMarksForScript,
+  localizeProsodyProse
+} from './prosody.js';
+
+import {
   CHANDAS_DB,
   CHANDAS_CATEGORIES,
   RASA_MOODS,
@@ -213,11 +219,8 @@ function showToast(msg, durationMs = 2600) {
   el._t = setTimeout(() => el.classList.add('hidden'), durationMs);
 }
 
-function formatPatternMarks(pat) {
-  return pat
-    .replace(/G/g, '—')
-    .replace(/L/g, '⏑')
-    .replace(/X/g, '◯');
+function formatPatternMarks(pat, script = getCurrentTargetScript()) {
+  return formatMarksForScript(pat, script);
 }
 
 function fuzzySearchNorm(str) {
@@ -616,6 +619,9 @@ function updateScriptUiState() {
   renderAmarakoshaResults();
   renderVibhaktiTable();
   renderSandhiResult();
+  renderGuideProsodyNotation();
+  renderGlossary();
+  if (state.tourOpen) renderTutorialStep();
   updatePhoneticBarFromActiveInput();
 }
 
@@ -777,6 +783,8 @@ function convertActiveStanzaToTargetScript() {
 // ---------------------------------------------------------------------------
 function renderMasterTemplateRow(label, pattern, yati = []) {
   if (!pattern) return '';
+  const target = getCurrentTargetScript();
+  const marks = getProsodyMarks(target);
   const yatiSet = new Set(yati);
   let html = `<div class="template-row">`;
   if (label) html += `<span class="template-row-label">${escapeHtml(label)}</span>`;
@@ -786,7 +794,6 @@ function renderMasterTemplateRow(label, pattern, yati = []) {
   while (i < pattern.length) {
     if (!isAnustubh && i + 3 <= pattern.length && !pattern.slice(i, i + 3).includes('X')) {
       const tri = pattern.slice(i, i + 3);
-      const target = getCurrentTargetScript();
       const ganaByScript = {
         devanagari: { LGG: 'य', GGG: 'म', GGL: 'त', GLG: 'र', LGL: 'ज', GLL: 'भ', LLL: 'न', LLG: 'स' },
         iast:       { LGG: 'ya', GGG: 'ma', GGL: 'ta', GLG: 'ra', LGL: 'ja', GLL: 'bha', LLL: 'na', LLG: 'sa' },
@@ -796,7 +803,8 @@ function renderMasterTemplateRow(label, pattern, yati = []) {
       html += `<span class="tpl-gana-group"><span class="tpl-gana-tag">${ganaNames[tri] || ''}</span>`;
       for (let k = 0; k < 3; k++) {
         const ch = pattern[i + k];
-        html += `<span class="tpl-mark ${ch}" title="Syllable ${i + k + 1}: ${ch === 'G' ? 'Guru' : 'Laghu'}">${ch === 'G' ? '—' : '⏑'}</span>`;
+        const sym = ch === 'G' ? marks.G : marks.L;
+        html += `<span class="tpl-mark ${ch}" title="Syllable ${i + k + 1}: ${ch === 'G' ? `Guru (${marks.G})` : `Laghu (${marks.L})`}">${sym}</span>`;
         if (yatiSet.has(i + k + 1)) {
           html += `</span><span class="tpl-yati" title="Yati (caesura) after syllable ${i + k + 1}">| यति</span>`;
           if (k < 2) html += `<span class="tpl-gana-group">`;
@@ -806,8 +814,8 @@ function renderMasterTemplateRow(label, pattern, yati = []) {
       i += 3;
     } else {
       const ch = pattern[i];
-      const sym = ch === 'G' ? '—' : (ch === 'L' ? '⏑' : '◯');
-      const tip = ch === 'G' ? 'Guru (—)' : (ch === 'L' ? 'Laghu (⏑)' : 'Flexible (Guru or Laghu)');
+      const sym = ch === 'G' ? marks.G : (ch === 'L' ? marks.L : marks.X);
+      const tip = ch === 'G' ? `Guru (${marks.G})` : (ch === 'L' ? `Laghu (${marks.L})` : `Flexible (${marks.X})`);
       html += `<span class="tpl-mark ${ch}" title="Syllable ${i + 1}: ${tip}">${sym}</span>`;
       if (yatiSet.has(i + 1)) {
         html += `<span class="tpl-yati" title="Yati (caesura) after syllable ${i + 1}">| यति</span>`;
@@ -844,9 +852,12 @@ function renderChandasBanner(verification) {
   const unitLabel = (chandas.type === 'matravrtta' || typeof chandas.syllablesPerPada === 'string')
     ? ''
     : ' syllables/pāda';
-  const ganaDisplay = target === 'devanagari'
-    ? chandas.ganaFormula
-    : localTransliterate(chandas.ganaFormula, 'devanagari', target);
+  const ganaDisplay = localizeProsodyProse(
+    target === 'devanagari'
+      ? chandas.ganaFormula
+      : localTransliterate(chandas.ganaFormula, 'devanagari', target),
+    target
+  );
   $('active-chandas-meta').textContent =
     `${famText}${chandas.syllablesPerPada}${unitLabel} • Gaṇas: ${ganaDisplay}${yatiText}`;
 
@@ -856,6 +867,7 @@ function renderChandasBanner(verification) {
     ? (target === 'devanagari' ? chandas.laksana : localTransliterate(chandas.laksana, 'devanagari', target))
     : '';
 
+  const marks = getProsodyMarks(target);
   const tplEl = $('master-template');
   if (chandas.type === 'matravrtta') {
     tplEl.innerHTML = `<div class="template-row">
@@ -863,7 +875,7 @@ function renderChandasBanner(verification) {
       ${chandas.targetMatras.map((m, idx) =>
         `<span class="tpl-gana-group">Pāda ${idx + 1}: <strong>${m}</strong> mātrās</span>`
       ).join('')}
-      <span style="font-size:11.5px;color:var(--ink-muted);margin-left:6px;">(Laghu ⏑ = 1, Guru — = 2; odd 4-mātrā gaṇas avoid ⏑—⏑)</span>
+      <span style="font-size:11.5px;color:var(--ink-muted);margin-left:6px;">(Laghu ${marks.L} = 1, Guru ${marks.G} = 2; odd 4-mātrā gaṇas avoid ${marks.L}${marks.G}${marks.L})</span>
     </div>`;
   } else if (chandas.type === 'anustubh' || chandas.type === 'ardhasama') {
     const yOdd = chandas.yatiPerPada ? chandas.yatiPerPada[0] : chandas.yati;
@@ -1233,6 +1245,7 @@ function renderPadaScansion(padaResult, chandas) {
     ? `Gaṇas: ${padaResult.scanned.ganas.map(g => targetScript === 'telugu' ? g.telugu : (targetScript === 'iast' ? g.iast : g.name)).join(' ')} (${padaResult.scanned.matras}m)`
     : '';
 
+  const marks = getProsodyMarks(targetScript);
   const yatiSet = new Set(padaResult.yati || []);
   const scriptCls = `script-${padaResult.scanned.script || 'devanagari'}`;
   let gridHtml = '';
@@ -1240,21 +1253,24 @@ function renderPadaScansion(padaResult, chandas) {
   for (const slot of padaResult.slots) {
     const syl = slot.syllable;
     const wordGap = syl && syl.wordStart ? 'word-gap' : '';
-    const tooltip = slot.note
-      || (syl ? `Syllable ${slot.index + 1}: ${syl.devanagari} (${syl.iast}) — ${syl.weight === 'G' ? 'Guru' : 'Laghu'}: ${syl.reason}` : `Slot ${slot.index + 1}: expected ${slot.expected === 'G' ? 'Guru (—)' : slot.expected === 'L' ? 'Laghu (⏑)' : 'Flexible (◯)'}`);
+    const tooltip = localizeProsodyProse(
+      slot.note
+        || (syl ? `Syllable ${slot.index + 1}: ${syl.devanagari} (${syl.iast}) — ${syl.weight === 'G' ? `Guru (${marks.G})` : `Laghu (${marks.L})`}: ${syl.reason}` : `Slot ${slot.index + 1}: expected ${slot.expected === 'G' ? `Guru (${marks.G})` : slot.expected === 'L' ? `Laghu (${marks.L})` : `Flexible (${marks.X})`}`),
+      targetScript
+    );
 
     let weightHtml = '';
     if (syl) {
-      const actSym = syl.weight === 'G' ? '—' : '⏑';
+      const actSym = syl.weight === 'G' ? marks.G : marks.L;
       weightHtml = `<span class="act-${syl.weight}">${actSym}</span>`;
       if (slot.status === 'mismatch' && slot.expected) {
-        const expSym = slot.expected === 'G' ? '—' : '⏑';
+        const expSym = slot.expected === 'G' ? marks.G : marks.L;
         weightHtml += `<span class="exp-hint">≠${expSym}</span>`;
       } else if (slot.status === 'extra') {
         weightHtml += `<span class="exp-hint">+</span>`;
       }
     } else if (slot.expected) {
-      const expSym = slot.expected === 'G' ? '—' : (slot.expected === 'L' ? '⏑' : '◯');
+      const expSym = slot.expected === 'G' ? marks.G : (slot.expected === 'L' ? marks.L : marks.X);
       weightHtml = `<span style="color:var(--ink-muted)">${expSym}</span>`;
     }
 
@@ -1273,7 +1289,7 @@ function renderPadaScansion(padaResult, chandas) {
   if (padaResult.notes && padaResult.notes.length > 0) {
     notesEl.innerHTML = padaResult.notes.map(n => {
       const isInfo = n.startsWith('Valid ') || n.startsWith('Need ') || n.startsWith('Yati advisory');
-      return `<div class="pada-note-item ${isInfo ? 'info' : ''}">${escapeHtml(n)}</div>`;
+      return `<div class="pada-note-item ${isInfo ? 'info' : ''}">${escapeHtml(localizeProsodyProse(n, targetScript))}</div>`;
     }).join('');
   } else {
     notesEl.innerHTML = '';
@@ -1321,6 +1337,7 @@ function renderBhajanLineAnalysis(lineRes) {
     : `${lineRes.userMatras} mātrās`;
 
   const target = getCurrentTargetScript();
+  const marks = getProsodyMarks(target);
   const refScriptCls = `script-${target}`;
   const userScriptCls = `script-${lineRes.userScanned.script || target}`;
 
@@ -1333,19 +1350,19 @@ function renderBhajanLineAnalysis(lineRes) {
 
     let weightHtml = '';
     if (u) {
-      const uSym = u.weight === 'G' ? '—' : '⏑';
+      const uSym = u.weight === 'G' ? marks.G : marks.L;
       weightHtml = `<span class="act-${u.weight}">${uSym}</span>`;
       if (r && r.weight !== u.weight) {
-        const rSym = r.weight === 'G' ? '—' : '⏑';
+        const rSym = r.weight === 'G' ? marks.G : marks.L;
         const tagColor = slot.status === 'alt' ? 'var(--alt)' : 'var(--warn)';
         weightHtml += `<span style="font-size:10px;color:${tagColor}">/${rSym}</span>`;
       }
     } else if (r) {
-      const rSym = r.weight === 'G' ? '—' : '⏑';
+      const rSym = r.weight === 'G' ? marks.G : marks.L;
       weightHtml = `<span style="color:var(--ink-muted)">${rSym}</span>`;
     }
 
-    gridHtml += `<div class="syl-cell status-${slot.status} ${wordGap}" title="${escapeHtml(slot.note)}">
+    gridHtml += `<div class="syl-cell status-${slot.status} ${wordGap}" title="${escapeHtml(localizeProsodyProse(slot.note, target))}">
       ${lineRes.hasRef ? `<span class="syl-ref-top ${refScriptCls}">${escapeHtml(refTextCell)}</span>` : `<span class="syl-idx">${slot.index + 1}</span>`}
       <span class="syl-text ${userScriptCls}">${u ? escapeHtml(u.text) : '·'}</span>
       <span class="syl-weight">${weightHtml}</span>
@@ -1356,7 +1373,7 @@ function renderBhajanLineAnalysis(lineRes) {
   if (lineRes.notes && lineRes.notes.length > 0) {
     notesEl.innerHTML = lineRes.notes.map(n => {
       const isInfo = n.startsWith('Singable') || n.startsWith('In progress');
-      return `<div class="pada-note-item ${isInfo ? 'info' : ''}">${escapeHtml(n)}</div>`;
+      return `<div class="pada-note-item ${isInfo ? 'info' : ''}">${escapeHtml(localizeProsodyProse(n, target))}</div>`;
     }).join('');
   } else {
     notesEl.innerHTML = '';
@@ -1503,7 +1520,7 @@ function renderChandasList() {
       </div>
       ${scriptSub}
       <div class="chandas-item-pat">${escapeHtml(patDisplay)}</div>
-      <div class="chandas-item-desc">${escapeHtml(c.description)}</div>
+      <div class="chandas-item-desc">${escapeHtml(localizeProsodyProse(c.description, target))}</div>
     </div>`;
   }).join('');
 
@@ -2023,11 +2040,51 @@ function renderSandhiResult() {
 }
 
 // ---------------------------------------------------------------------------
-// Sidebar Tab 4: Glossary Renderer
+// Sidebar Tab 5: Glossary & Script-Aware Prosody Reference Renderer
 // ---------------------------------------------------------------------------
+function renderGuideProsodyNotation() {
+  const target = getCurrentTargetScript();
+  const marks = getProsodyMarks(target);
+
+  const glHead = $('guide-gl-heading');
+  if (glHead) glHead.textContent = `Guru (${marks.G}) & Laghu (${marks.L}) Rules`;
+  const laghuLbl = $('guide-laghu-label');
+  if (laghuLbl) laghuLbl.textContent = `Laghu (${marks.L}, 1 mātrā):`;
+  const guruLbl = $('guide-guru-label');
+  if (guruLbl) guruLbl.textContent = `Guru (${marks.G}, 2 mātrās):`;
+
+  const ganaHead = $('guide-gana-heading');
+  if (ganaHead) {
+    const mnemonic = target === 'telugu'
+      ? 'యమాతారాజభానసలగమ్'
+      : (target === 'iast' ? 'yamātārājabhānasalagām' : 'यमाताराजभानसलगाम्');
+    ganaHead.textContent = `Trika Gaṇas (${mnemonic})`;
+  }
+
+  const ganaTable = $('guide-gana-table');
+  if (ganaTable) {
+    const rows = [
+      ['य', 'య', 'ya',  'LGG'],
+      ['म', 'మ', 'ma',  'GGG'],
+      ['त', 'త', 'ta',  'GGL'],
+      ['र', 'ర', 'ra',  'GLG'],
+      ['ज', 'జ', 'ja',  'LGL'],
+      ['भ', 'భ', 'bha', 'GLL'],
+      ['न', 'న', 'na',  'LLL'],
+      ['स', 'స', 'sa',  'LLG']
+    ];
+    ganaTable.innerHTML = rows.map(([deva, tel, iast, pat]) => {
+      const lbl = target === 'telugu' ? `${tel} (${iast})` : (target === 'iast' ? iast : `${deva} (${iast})`);
+      const spaced = formatPatternMarks(pat, target).split('').join(' ');
+      return `<div><strong class="script-${target}">${escapeHtml(lbl)}</strong> <span>${escapeHtml(spaced)}</span></div>`;
+    }).join('');
+  }
+}
+
 function renderGlossary() {
   const container = $('glossary-list');
   if (!container) return;
+  const target = getCurrentTargetScript();
   const q = ($('glossary-search')?.value || '').trim().toLowerCase();
   const qFuzzy = fuzzySearchNorm(q);
 
@@ -2044,8 +2101,8 @@ function renderGlossary() {
 
   container.innerHTML = items.map(item => `
     <div class="glossary-item">
-      <div class="glossary-term">${escapeHtml(item.term)}<span class="glossary-deva">${escapeHtml(item.deva)}</span></div>
-      <div class="glossary-def">${escapeHtml(item.def)}</div>
+      <div class="glossary-term">${escapeHtml(localizeProsodyProse(item.term, target))}<span class="glossary-deva">${escapeHtml(item.deva)}</span></div>
+      <div class="glossary-def">${escapeHtml(localizeProsodyProse(item.def, target))}</div>
     </div>
   `).join('');
 }
@@ -2120,7 +2177,7 @@ function renderTutorialStep() {
 
   $('tour-step-badge').textContent = `Step ${state.tourIndex + 1} of ${TUTORIAL_STEPS.length}`;
   $('tour-title').textContent = step.title;
-  $('tour-body').innerHTML = step.body;
+  $('tour-body').innerHTML = localizeProsodyProse(step.body, getCurrentTargetScript());
 
   const card = $('tour-card');
   card.classList.remove('tour-pos-center', 'tour-pos-left', 'tour-pos-right', 'tour-pos-top-left');

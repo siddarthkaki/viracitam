@@ -32,7 +32,7 @@
   --font-serif: 'Noto Serif', 'Noto Serif Devanagari', 'Noto Serif Telugu', Georgia, serif;
   --font-deva: 'Noto Serif Devanagari', 'Crimson Pro', serif;
   --font-telugu: 'Noto Serif Telugu', 'Crimson Pro', serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-mono: 'JetBrains Mono', 'Noto Serif Devanagari', ui-monospace, monospace;
 
   --radius-sm: 6px;
   --radius-md: 10px;

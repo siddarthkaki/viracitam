@@ -7,7 +7,7 @@
  */
 
 import { fromSlp1, toSlp1 } from './translit.js';
-import { getWordProsody } from './prosody.js';
+import { getWordProsody, normalizeMeterPattern } from './prosody.js';
 
 const GENDER_LABELS = {
   m:   { deva: 'पुं',   abbr: 'm.' },
@@ -247,7 +247,7 @@ export function searchAmarakosha({ query = '', varga = 'all', meterPattern = '',
   const qFuzzyStem = qFuzzy.replace(/[mh]$/, '');
   const qSlp = qRaw ? toSlp1(qRaw, 'auto') : '';
   const qSlpLower = qSlp.toLowerCase();
-  const cleanMeter = meterPattern.trim().toUpperCase().replace(/[^GLX]/g, '');
+  const cleanMeter = normalizeMeterPattern(meterPattern);
 
   // Escape regex for whole-word English boundary boost & direct head-definition boost
   const escapedPlain = qPlain.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
