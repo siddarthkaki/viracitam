@@ -2156,6 +2156,38 @@ kbd {
 .sandhi-joined-word.script-telugu { font-family: var(--font-telugu); }
 .sandhi-joined-word.script-iast { font-family: var(--font-serif); }
 
+.sandhi-alts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.sandhi-alts-label {
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+.sandhi-alt-btn {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px dashed var(--border-strong);
+  background: var(--bg-paper);
+  color: var(--ink-primary);
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+}
+.sandhi-alt-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.sandhi-alt-pat {
+  font-size: 10.5px;
+  color: var(--ink-muted);
+}
+
 .sandhi-rule-name {
   font-size: 12px;
   font-weight: 600;

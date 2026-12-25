@@ -2052,12 +2052,25 @@ function renderSandhiResult() {
     ? (getActiveStanza()?.bhajanLines[state.activePadaIndex]?.section || `Line ${state.activePadaIndex + 1}`)
     : `Pāda ${state.activePadaIndex + 1}`;
 
+  const altsHtml = (res.alternates && res.alternates.length)
+    ? `<div class="sandhi-alts">
+        <span class="sandhi-alts-label">Optional (vikalpa):</span>
+        ${res.alternates.map(alt => `
+          <button type="button" class="sandhi-alt-btn" data-sandhi-insert="${escapeHtml(alt.text)}" title="${escapeHtml(`${alt.deva} (${alt.iast}) — ${alt.label}; ${alt.prosody.syllables} syl, ${alt.prosody.matras}m. Click to insert into ${lineLabel}.`)}">
+            <span class="script-${targetScript}">${escapeHtml(alt.text)}</span>
+            <span class="sandhi-alt-pat">${escapeHtml(formatPatternMarks(alt.prosody.pattern))}</span>
+          </button>
+        `).join('')}
+      </div>`
+    : '';
+
   outEl.innerHTML = `
     <div class="sandhi-result-card">
       <div class="sandhi-result-top">
         <span class="sandhi-joined-word script-${targetScript}">${escapeHtml(res.joinedText)}</span>
         <button type="button" class="btn btn-sm btn-primary" id="btn-insert-sandhi" title="Insert joined form into ${escapeHtml(lineLabel)}">＋ Insert</button>
       </div>
+      ${altsHtml}
       <div class="sandhi-rule-name">${escapeHtml(res.ruleName)}</div>
       ${res.sutra ? `<div class="sandhi-sutra">पाणिनिसूत्रम्: ${escapeHtml(res.sutra)}</div>` : ''}
       <div class="sandhi-prosody-diff">
@@ -2077,6 +2090,13 @@ function renderSandhiResult() {
   $('btn-insert-sandhi')?.addEventListener('click', () => {
     insertTextIntoActivePada(res.joinedText);
     showToast(`Inserted "${res.joinedText}" into ${lineLabel}`);
+  });
+  outEl.querySelectorAll('[data-sandhi-insert]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const txt = btn.dataset.sandhiInsert;
+      insertTextIntoActivePada(txt);
+      showToast(`Inserted "${txt}" into ${lineLabel}`);
+    });
   });
 }
 

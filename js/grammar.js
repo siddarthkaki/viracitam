@@ -266,12 +266,217 @@ export function generateVibhaktiTable(rawWord, requestedGender = 'auto', targetS
 }
 
 // ---------------------------------------------------------------------------
-// Classical Pāṇinian Sandhi Joiner (Svara, Visarga, Vyañjana)
+// Classical Pāṇinian External Sandhi Joiner (Clean-Room Implementation)
+//
+// Derived directly from Pāṇini's Aṣṭādhyāyī (public domain) across all three
+// sandhi domains: Svara (Ac), Visarga / Ru, and Vyañjana (Hal), including
+// optional classical vikalpa alternates with sūtra citations.
 // ---------------------------------------------------------------------------
-const SOFT_CONS = new Set(['g', 'G', 'N', 'j', 'J', 'Y', 'q', 'Q', 'R', 'd', 'D', 'n', 'b', 'B', 'm', 'y', 'r', 'l', 'v', 'h']);
-const VOICED_OR_VOWEL = new Set([...VOWELS_SLP, ...SOFT_CONS]);
-const JASH_MAP = { k: 'g', K: 'g', c: 'j', C: 'j', w: 'q', W: 'q', t: 'd', T: 'd', p: 'b', P: 'b' };
-const REPHA_VISARGA_WORDS = new Set(['punaH', 'prAtaH', 'antaH', 'svaH', 'pitaH', 'mAtaH', 'BrAtaH', 'ahaH']);
+const SHORT_VOWELS = new Set(['a', 'i', 'u', 'f', 'x']);
+const VOICED_CONS = new Set(['g', 'G', 'N', 'j', 'J', 'Y', 'q', 'Q', 'R', 'd', 'D', 'n', 'b', 'B', 'm', 'y', 'r', 'l', 'v', 'h']);
+const VOICELESS_CONS = new Set(['k', 'K', 'c', 'C', 'w', 'W', 't', 'T', 'p', 'P', 'S', 'z', 's']);
+const VOICED_OR_VOWEL = new Set([...VOWELS_SLP, ...VOICED_CONS]);
+const NASAL_CONS = new Set(['N', 'Y', 'R', 'n', 'm']);
+const AM_PRATYAHARA = new Set([...VOWELS_SLP, 'h', 'y', 'v', 'r', 'l', 'Y', 'm', 'N', 'R', 'n']);
+const AT_PRATYAHARA = new Set([...VOWELS_SLP, 'h', 'y', 'v', 'r']);
+
+const DIRGHA_VOWEL = { a: 'A', A: 'A', i: 'I', I: 'I', u: 'U', U: 'U', f: 'F', F: 'F', x: 'X', X: 'X' };
+
+// Articulation-point stop classes (velar, retroflex, dental, labial; padānta palatals map to velar via 8.2.30 चोः कुः)
+const STOP_VARGA = {
+  k: { car: 'k', jash: 'g', jhash: 'G', nasal: 'N', isPalatal: false },
+  K: { car: 'k', jash: 'g', jhash: 'G', nasal: 'N', isPalatal: false },
+  g: { car: 'k', jash: 'g', jhash: 'G', nasal: 'N', isPalatal: false },
+  G: { car: 'k', jash: 'g', jhash: 'G', nasal: 'N', isPalatal: false },
+  c: { car: 'k', jash: 'g', jhash: 'G', nasal: 'N', isPalatal: true },
+  C: { car: 'k', jash: 'g', jhash: 'G', nasal: 'N', isPalatal: true },
+  j: { car: 'k', jash: 'g', jhash: 'G', nasal: 'N', isPalatal: true },
+  J: { car: 'k', jash: 'g', jhash: 'G', nasal: 'N', isPalatal: true },
+  w: { car: 'w', jash: 'q', jhash: 'Q', nasal: 'R', isPalatal: false },
+  W: { car: 'w', jash: 'q', jhash: 'Q', nasal: 'R', isPalatal: false },
+  q: { car: 'w', jash: 'q', jhash: 'Q', nasal: 'R', isPalatal: false },
+  Q: { car: 'w', jash: 'q', jhash: 'Q', nasal: 'R', isPalatal: false },
+  t: { car: 't', jash: 'd', jhash: 'D', nasal: 'n', isPalatal: false },
+  T: { car: 't', jash: 'd', jhash: 'D', nasal: 'n', isPalatal: false },
+  d: { car: 't', jash: 'd', jhash: 'D', nasal: 'n', isPalatal: false },
+  D: { car: 't', jash: 'd', jhash: 'D', nasal: 'n', isPalatal: false },
+  p: { car: 'p', jash: 'b', jhash: 'B', nasal: 'm', isPalatal: false },
+  P: { car: 'p', jash: 'b', jhash: 'B', nasal: 'm', isPalatal: false },
+  b: { car: 'p', jash: 'b', jhash: 'B', nasal: 'm', isPalatal: false },
+  B: { car: 'p', jash: 'b', jhash: 'B', nasal: 'm', isPalatal: false }
+};
+
+// Indeclinables & vocatives whose visarga reflects an underlying repha (-r)
+const REPHA_VISARGA_WORDS = new Set(['punaH', 'prAtaH', 'antaH', 'svaH', 'pitaH', 'mAtaH', 'BrAtaH']);
+// Pragṛhya nipātas & pronouns that resist vowel sandhi (1.1.12, 1.1.14, 1.1.15)
+const PRAGRHYA_WORDS = new Set(['aho', 'amI', 'amU', 'a', 'i', 'I', 'u', 'U', 'e', 'o']);
+// Vocative particles ending in -oḥ (8.3.17 भोभगोअघोअपूर्वस्य योऽशि)
+const BHO_VISARGA_WORDS = new Set(['BoH', 'BagoH', 'aGoH', 'Bos', 'Bagos', 'aGos']);
+// i/u-penultimate upasarga/avyaya words taking ṣatva before k/kh/p/ph (8.3.41 इदुदुपधस्य चाप्रत्ययस्य)
+const IDUD_SHATVA_WORDS = new Set(['niH', 'duH', 'bahiH', 'AviH', 'prAduH', 'catuH', 'nis', 'dus', 'bahis', 'Avis', 'prAdus', 'catus']);
+
+/**
+ * Evaluate classical visarga / final-s sandhi (shared by padānta `ः` and `स्`).
+ */
+function applyVisargaSandhi(s1, s2, stem1, prev1, start2, rest2) {
+  const beforeH = stem1.slice(0, -1);
+  const visargaDisplay = stem1 + 'H';
+  const altList = [];
+
+  // 1. सः / एषः before any consonant drops visarga (6.1.132)
+  if ((s1 === 'saH' || s1 === 'ezaH' || s1 === 'sas' || s1 === 'ezas') && CONSONANTS_SLP.has(start2)) {
+    return {
+      joined: stem1 + ' ' + s2,
+      ruleName: 'Visarga Lopa of सः / एषः before consonant',
+      sutra: 'एतत्तदोः सुलोपोऽकोरनञ्समासे हलि (6.1.132)',
+      altList
+    };
+  }
+
+  // 2. भोः / भगोः / अघोः before vowel or voiced consonant (8.3.17 + 8.3.22)
+  if (BHO_VISARGA_WORDS.has(s1) && VOICED_OR_VOWEL.has(start2)) {
+    if (VOWELS_SLP.has(start2)) {
+      altList.push({ slp: stem1 + 'y' + s2, label: 'without Śākalya y-lopa (8.3.17)' });
+    }
+    return {
+      joined: stem1 + ' ' + s2,
+      ruleName: 'Visarga Lopa of भोः / भगोः / अघोः before voiced sound',
+      sutra: 'भोभगोअघोअपूर्वस्य योऽशि (8.3.17) + हलि सर्वेषाम् (8.3.22)',
+      altList
+    };
+  }
+
+  // 3. Underlying -r visarga words (पुनः, प्रातः, अन्तः, स्वः, पितः, मातः, भ्रातः)
+  if (REPHA_VISARGA_WORDS.has(visargaDisplay) && VOICED_OR_VOWEL.has(start2)) {
+    if (start2 === 'r') {
+      const longV = DIRGHA_VOWEL[prev1] || prev1;
+      return {
+        joined: beforeH + longV + ' ' + s2,
+        ruleName: 'Repha Lopa + Dīrgha (underlying r + r → vowel lengthened)',
+        sutra: 'रो रि (8.3.14) + ढ्रलोपे पूर्वस्य दीर्घोऽणः (6.3.111)',
+        altList
+      };
+    }
+    return {
+      joined: stem1 + 'r' + s2,
+      ruleName: 'Repha Sandhi (underlying r-final word + voiced/vowel → r)',
+      sutra: 'ससजुषो रुः (8.2.66) — रेफान्तपदम्',
+      altList
+    };
+  }
+
+  // 4. निः / दुः / बहिः / आविः / प्रादुः / चतुः + क/ख/प/फ (8.3.41)
+  if (IDUD_SHATVA_WORDS.has(s1) && (start2 === 'k' || start2 === 'K' || start2 === 'p' || start2 === 'P')) {
+    altList.push({ slp: visargaDisplay + ' ' + s2, label: 'retained visarga (8.3.37)' });
+    return {
+      joined: stem1 + 'z' + s2,
+      ruleName: 'Visarga → Ṣa after i/u-prefix before k/kh/p/ph',
+      sutra: 'इदुदुपधस्य चाप्रत्ययस्य (8.3.41)',
+      altList
+    };
+  }
+
+  // 5. Visarga before voiceless palatal / retroflex / dental stops
+  if (start2 === 'c' || start2 === 'C') {
+    return {
+      joined: stem1 + 'S' + s2,
+      ruleName: 'Visarga → Śa (ः + c/ch → ś)',
+      sutra: 'विसर्जनीयस्य सः (8.3.34) + स्तोः श्चुना श्चुः (8.4.40)',
+      altList
+    };
+  }
+  if (start2 === 'w' || start2 === 'W') {
+    return {
+      joined: stem1 + 'z' + s2,
+      ruleName: 'Visarga → Ṣa (ः + ṭ/ṭh → ṣ)',
+      sutra: 'विसर्जनीयस्य सः (8.3.34) + ष्टुना ष्टुः (8.4.41)',
+      altList
+    };
+  }
+  if (start2 === 't' || start2 === 'T') {
+    return {
+      joined: stem1 + 's' + s2,
+      ruleName: 'Visarga → Sa (ः + t/th → s)',
+      sutra: 'विसर्जनीयस्य सः (8.3.34)',
+      altList
+    };
+  }
+
+  // 6. Visarga before sibilants ś/ṣ/s (8.3.36 वा शरि — optional assimilation vs retention)
+  if (start2 === 'S' || start2 === 'z' || start2 === 's') {
+    const labelMap = { S: 'Śa (श)', z: 'Ṣa (ष)', s: 'Sa (स)' };
+    altList.push({ slp: visargaDisplay + ' ' + s2, label: 'vā śari — visarga retained (8.3.36)' });
+    return {
+      joined: stem1 + start2 + s2,
+      ruleName: `Visarga → ${labelMap[start2]} before sibilant (optional)`,
+      sutra: 'वा शरि (8.3.36) + विसर्जनीयस्य सः (8.3.34)',
+      altList
+    };
+  }
+
+  // 7. Visarga after short a (अः)
+  if (prev1 === 'a' && start2 === 'a') {
+    return {
+      joined: beforeH + "o'" + rest2,
+      ruleName: 'Visarga Uttva + Pūrvarūpa (aḥ + a → oऽ)',
+      sutra: 'अतो रोरप्लुतादप्लुते (6.1.113) + एङः पदान्तादति (6.1.109)',
+      altList
+    };
+  }
+  if (prev1 === 'a' && VOICED_CONS.has(start2)) {
+    return {
+      joined: beforeH + 'o ' + s2,
+      ruleName: 'Visarga Uttva (aḥ + voiced consonant → o)',
+      sutra: 'हशि च (6.1.114)',
+      altList
+    };
+  }
+  if (prev1 === 'a' && VOWELS_SLP.has(start2)) {
+    return {
+      joined: stem1 + ' ' + s2,
+      ruleName: 'Visarga Lopa (aḥ + non-a vowel → a + vowel)',
+      sutra: 'लोपः शाकल्यस्य (8.3.19)',
+      altList
+    };
+  }
+
+  // 8. Visarga after long ā (आः)
+  if (prev1 === 'A' && VOICED_OR_VOWEL.has(start2)) {
+    return {
+      joined: stem1 + ' ' + s2,
+      ruleName: 'Visarga Lopa (āḥ + voiced/vowel → ā)',
+      sutra: 'भोभगोअघोअपूर्वस्य योऽशि (8.3.17) + हलि सर्वेषाम् (8.3.22)',
+      altList
+    };
+  }
+
+  // 9. Visarga after any other vowel (i/ī/u/ū/ṛ/e/ai/o/au) before voiced/vowel → r (or r-lopa + lengthening before r)
+  if (VOICED_OR_VOWEL.has(start2)) {
+    if (start2 === 'r') {
+      const longV = DIRGHA_VOWEL[prev1] || prev1;
+      return {
+        joined: beforeH + longV + ' ' + s2,
+        ruleName: 'Repha Lopa + Dīrgha (iḥ/uḥ + r → ī/ū r)',
+        sutra: 'रो रि (8.3.14) + ढ्रलोपे पूर्वस्य दीर्घोऽणः (6.3.111)',
+        altList
+      };
+    }
+    return {
+      joined: stem1 + 'r' + s2,
+      ruleName: 'Visarga Rattva (iḥ/uḥ/eḥ/oḥ + voiced/vowel → r)',
+      sutra: 'ससजुषो रुः (8.2.66)',
+      altList
+    };
+  }
+
+  // 10. Visarga before k/kh/p/ph → retained (8.3.37)
+  return {
+    joined: visargaDisplay + ' ' + s2,
+    ruleName: 'Visarga retained (before k/kh/p/ph)',
+    sutra: 'कुप्वोः ≍क≍पौ च (8.3.37)',
+    altList
+  };
+}
 
 export function joinSandhi(word1Raw, word2Raw, targetScript = 'devanagari') {
   const s1 = toSlp1(word1Raw.trim(), 'auto').replace(/\s+/g, '');
@@ -281,21 +486,28 @@ export function joinSandhi(word1Raw, word2Raw, targetScript = 'devanagari') {
   const end1 = s1[s1.length - 1];
   const prev1 = s1.length >= 2 ? s1[s1.length - 2] : '';
   const start2 = s2[0];
+  const next2 = s2.length >= 2 ? s2[1] : '';
   const stem1 = s1.slice(0, -1);
   const rest2 = s2.slice(1);
 
   let joined = `${s1} ${s2}`;
   let ruleName = 'No change (Prakṛtibhāva / no sandhi triggered)';
   let sutra = '';
+  let altList = [];
 
-  // ----- A. SVARA SANDHI (Vowel + Vowel) -----
+  // ----- A. SVARA SANDHI (Vowel + Vowel) & TUGĀGAMA BEFORE छ -----
   if (VOWELS_SLP.has(end1) && VOWELS_SLP.has(start2)) {
     const aSet = new Set(['a', 'A']);
     const iSet = new Set(['i', 'I']);
     const uSet = new Set(['u', 'U']);
     const fSet = new Set(['f', 'F']);
+    const xSet = new Set(['x', 'X']);
 
-    if (aSet.has(end1) && aSet.has(start2)) {
+    if (PRAGRHYA_WORDS.has(s1)) {
+      joined = `${s1} ${s2}`;
+      ruleName = 'Prakṛtibhāva (Pragṛhya / Nipāta — no vowel sandhi)';
+      sutra = 'प्लुतप्रगृह्या अचि नित्यम् (6.1.125)';
+    } else if (aSet.has(end1) && aSet.has(start2)) {
       joined = stem1 + 'A' + rest2;
       ruleName = 'Savarṇadīrgha Sandhi (a/ā + a/ā → ā)';
       sutra = 'अकः सवर्णे दीर्घः (6.1.101)';
@@ -307,9 +519,9 @@ export function joinSandhi(word1Raw, word2Raw, targetScript = 'devanagari') {
       joined = stem1 + 'U' + rest2;
       ruleName = 'Savarṇadīrgha Sandhi (u/ū + u/ū → ū)';
       sutra = 'अकः सवर्णे दीर्घः (6.1.101)';
-    } else if (fSet.has(end1) && fSet.has(start2)) {
+    } else if ((fSet.has(end1) && (fSet.has(start2) || xSet.has(start2))) || (xSet.has(end1) && (xSet.has(start2) || fSet.has(start2)))) {
       joined = stem1 + 'F' + rest2;
-      ruleName = 'Savarṇadīrgha Sandhi (ṛ + ṛ → ṝ)';
+      ruleName = 'Savarṇadīrgha Sandhi (ṛ/ḷ + ṛ/ḷ → ṝ)';
       sutra = 'अकः सवर्णे दीर्घः (6.1.101)';
     } else if (aSet.has(end1) && iSet.has(start2)) {
       joined = stem1 + 'e' + rest2;
@@ -322,7 +534,11 @@ export function joinSandhi(word1Raw, word2Raw, targetScript = 'devanagari') {
     } else if (aSet.has(end1) && fSet.has(start2)) {
       joined = stem1 + 'ar' + rest2;
       ruleName = 'Guṇa Sandhi (a/ā + ṛ → ar)';
-      sutra = 'आद्गुणः + उरण् रपरः';
+      sutra = 'आद्गुणः (6.1.87) + उरण् रपरः (1.1.51)';
+    } else if (aSet.has(end1) && xSet.has(start2)) {
+      joined = stem1 + 'al' + rest2;
+      ruleName = 'Guṇa Sandhi (a/ā + ḷ → al)';
+      sutra = 'आद्गुणः (6.1.87) + उरण् रपरः (1.1.51)';
     } else if (aSet.has(end1) && (start2 === 'e' || start2 === 'E')) {
       joined = stem1 + 'E' + rest2;
       ruleName = 'Vṛddhi Sandhi (a/ā + e/ai → ai)';
@@ -343,90 +559,73 @@ export function joinSandhi(word1Raw, word2Raw, targetScript = 'devanagari') {
       joined = stem1 + 'r' + s2;
       ruleName = 'Yaṇ Sandhi (ṛ + dissimilar vowel → r)';
       sutra = 'इको यणचि (6.1.77)';
+    } else if (xSet.has(end1)) {
+      joined = stem1 + 'l' + s2;
+      ruleName = 'Yaṇ Sandhi (ḷ + dissimilar vowel → l)';
+      sutra = 'इको यणचि (6.1.77)';
     } else if ((end1 === 'e' || end1 === 'o') && start2 === 'a') {
       joined = s1 + "'" + rest2;
       ruleName = 'Pūrvarūpa Sandhi (e/o + a → e/o + avagraha ऽ)';
       sutra = 'एङः पदान्तादति (6.1.109)';
     } else if (end1 === 'e') {
-      joined = stem1 + 'ay ' + s2;
-      ruleName = `Ayādi Sandhi (padānta e + vowel → ay / a; alt: ${fromSlp1(stem1 + 'a ' + s2, targetScript)})`;
+      joined = stem1 + 'a ' + s2;
+      altList.push({ slp: stem1 + 'ay' + s2, label: 'without Śākalya y-lopa (6.1.78)' });
+      ruleName = 'Padānta Ayādi + Śākalya Lopa (e + vowel → a + vowel)';
       sutra = 'एचोऽयवायावः (6.1.78) + लोपः शाकल्यस्य (8.3.19)';
     } else if (end1 === 'o') {
-      joined = stem1 + 'av ' + s2;
-      ruleName = `Ayādi Sandhi (padānta o + vowel → av / a; alt: ${fromSlp1(stem1 + 'a ' + s2, targetScript)})`;
+      joined = stem1 + 'a ' + s2;
+      altList.push({ slp: stem1 + 'av' + s2, label: 'without Śākalya v-lopa (6.1.78)' });
+      ruleName = 'Padānta Ayādi + Śākalya Lopa (o + vowel → a + vowel)';
       sutra = 'एचोऽयवायावः (6.1.78) + लोपः शाकल्यस्य (8.3.19)';
     } else if (end1 === 'E') {
-      joined = stem1 + 'Ay ' + s2;
-      ruleName = `Ayādi Sandhi (padānta ai + vowel → āy / ā; alt: ${fromSlp1(stem1 + 'A ' + s2, targetScript)})`;
+      joined = stem1 + 'A ' + s2;
+      altList.push({ slp: stem1 + 'Ay' + s2, label: 'without Śākalya y-lopa (6.1.78)' });
+      ruleName = 'Padānta Ayādi + Śākalya Lopa (ai + vowel → ā + vowel)';
       sutra = 'एचोऽयवायावः (6.1.78) + लोपः शाकल्यस्य (8.3.19)';
     } else if (end1 === 'O') {
       joined = stem1 + 'Av' + s2;
+      altList.push({ slp: stem1 + 'A ' + s2, label: 'with Śākalya v-lopa (8.3.19)' });
       ruleName = 'Ayādi Sandhi (au + vowel → āv)';
       sutra = 'एचोऽयवायावः (6.1.78)';
     }
-  }
-  // ----- B. VISARGA SANDHI (ः + ...) -----
-  else if (end1 === 'H') {
-    const beforeH = stem1.slice(0, -1); // everything before vowel+H
-    if ((s1 === 'saH' || s1 === 'ezaH') && CONSONANTS_SLP.has(start2)) {
-      joined = stem1 + ' ' + s2;
-      ruleName = 'Visarga Lopa of सः / एषः before consonant';
-      sutra = 'एतत्तदोः सुलोपोऽकोरनञ्समासे हलि (6.1.132)';
-    } else if (REPHA_VISARGA_WORDS.has(s1) && start2 === 'r') {
-      const longV = { a: 'A', i: 'I', u: 'U' }[prev1] || prev1;
-      joined = beforeH + longV + ' ' + s2;
-      ruleName = 'Repha Lopa + Dīrgha (underlying r + r → vowel lengthened)';
-      sutra = 'रो रि (8.3.14) + ढ्रलोपे पूर्वस्य दीर्घोऽणः (6.3.111)';
-    } else if (REPHA_VISARGA_WORDS.has(s1) && VOICED_OR_VOWEL.has(start2)) {
-      joined = stem1 + 'r' + s2;
-      ruleName = 'Repha Sandhi (underlying r-final word + voiced/vowel → r)';
-      sutra = 'ससजुषो रुः (8.2.66) — रेफान्तपदम्';
-    } else if (start2 === 'c' || start2 === 'C' || start2 === 'S') {
-      joined = stem1 + 'S' + s2;
-      ruleName = 'Visarga → Śa (ः + c/ch/ś → ś)';
-      sutra = 'विसर्जनीयस्य सः + स्तोः श्चुना श्चुः';
-    } else if (start2 === 'w' || start2 === 'W' || start2 === 'z') {
-      joined = stem1 + 'z' + s2;
-      ruleName = 'Visarga → Ṣa (ः + ṭ/ṭh/ṣ → ṣ)';
-      sutra = 'विसर्जनीयस्य सः + ष्टुना ष्टुः';
-    } else if (start2 === 't' || start2 === 'T' || start2 === 's') {
-      joined = stem1 + 's' + s2;
-      ruleName = 'Visarga → Sa (ः + t/th/s → s)';
-      sutra = 'विसर्जनीयस्य सः (8.3.34)';
-    } else if (prev1 === 'a' && start2 === 'a') {
-      joined = beforeH + "o'" + rest2;
-      ruleName = 'Visarga Uttva + Pūrvarūpa (aḥ + a → oऽ)';
-      sutra = 'अतो रोरप्लुतादप्लुते (6.1.113)';
-    } else if (prev1 === 'a' && SOFT_CONS.has(start2)) {
-      joined = beforeH + 'o ' + s2;
-      ruleName = 'Visarga Uttva (aḥ + voiced consonant → o)';
-      sutra = 'हशि च (6.1.114)';
-    } else if (prev1 === 'a' && VOWELS_SLP.has(start2)) {
-      joined = stem1 + ' ' + s2;
-      ruleName = 'Visarga Lopa (aḥ + non-a vowel → a + vowel)';
-      sutra = 'लोपः शाकल्यस्य (8.3.19)';
-    } else if (prev1 === 'A' && VOICED_OR_VOWEL.has(start2)) {
-      joined = stem1 + ' ' + s2;
-      ruleName = 'Visarga Lopa (āḥ + voiced/vowel → ā)';
-      sutra = 'भोभगोअघोअपूर्वस्य योऽशि (8.3.17)';
-    } else if (VOICED_OR_VOWEL.has(start2)) {
-      if (start2 === 'r') {
-        const longV = { i: 'I', u: 'U', a: 'A' }[prev1] || prev1;
-        joined = beforeH + longV + ' ' + s2;
-        ruleName = 'Repha Lopa + Dīrgha (iḥ/uḥ + r → ī/ū r)';
-        sutra = 'रो रि + ढ्रलोपे पूर्वस्य दीर्घोऽणः';
-      } else {
-        joined = stem1 + 'r' + s2;
-        ruleName = 'Visarga Rattva (iḥ/uḥ/eḥ/oḥ + voiced/vowel → r)';
-        sutra = 'ससजुषो रुः (8.2.66)';
-      }
+  } else if (VOWELS_SLP.has(end1) && start2 === 'C') {
+    if (SHORT_VOWELS.has(end1) || s1 === 'A' || s1 === 'mA') {
+      joined = s1 + 'c' + s2;
+      ruleName = 'Tugāgama (short vowel / आ / मा + छ → च्छ)';
+      sutra = SHORT_VOWELS.has(end1) ? 'छे च (6.1.73)' : 'आङ्माङोश्च (6.1.74)';
     } else {
-      joined = s1 + ' ' + s2;
-      ruleName = 'Visarga retained (before k/kh/p/ph)';
-      sutra = 'कुप्वोः ≍क≍पौ च';
+      joined = s1 + 'c' + s2;
+      altList.push({ slp: `${s1} ${s2}`, label: 'optional without tuk (6.1.76)' });
+      ruleName = 'Tugāgama (long vowel + छ → च्छ, optional)';
+      sutra = 'पदान्ताद्वा (6.1.76)';
     }
   }
-  // ----- C. VYAÑJANA SANDHI (Consonant / Anusvāra + ...) -----
+  // ----- B. VISARGA & UNDERLYING -s / -r SANDHI -----
+  else if (end1 === 'H' || end1 === 's') {
+    const vRes = applyVisargaSandhi(s1, s2, stem1, prev1, start2, rest2);
+    joined = vRes.joined;
+    ruleName = vRes.ruleName;
+    sutra = vRes.sutra;
+    altList = vRes.altList;
+  } else if (end1 === 'r') {
+    if (start2 === 'r') {
+      const longV = DIRGHA_VOWEL[prev1] || prev1;
+      joined = stem1.slice(0, -1) + longV + ' ' + s2;
+      ruleName = 'Repha Lopa + Dīrgha (r + r → vowel lengthened)';
+      sutra = 'रो रि (8.3.14) + ढ्रलोपे पूर्वस्य दीर्घोऽणः (6.3.111)';
+    } else if (VOICELESS_CONS.has(start2)) {
+      const vRes = applyVisargaSandhi(stem1 + 'H', s2, stem1, prev1, start2, rest2);
+      joined = vRes.joined;
+      ruleName = `Repha → Visarga + ${vRes.ruleName}`;
+      sutra = `खरवसानयोर्विसर्जनीयः (8.3.15) + ${vRes.sutra}`;
+      altList = vRes.altList;
+    } else {
+      joined = s1 + s2;
+      ruleName = 'Repha Join (r + voiced/vowel → direct join)';
+      sutra = 'अच्/हश्-संयोगः';
+    }
+  }
+  // ----- C. VYAÑJANA SANDHI (Anusvāra, Nasals & Stops) -----
   else if (end1 === 'M') {
     if (VOWELS_SLP.has(start2)) {
       joined = stem1 + 'm' + s2;
@@ -438,6 +637,7 @@ export function joinSandhi(word1Raw, word2Raw, targetScript = 'devanagari') {
       sutra = 'मोऽनुस्वारः (8.3.23)';
     }
   } else if (CONSONANTS_SLP.has(end1)) {
+    // C1. Padānta म् (m)
     if (end1 === 'm' && CONSONANTS_SLP.has(start2)) {
       joined = stem1 + 'M ' + s2;
       ruleName = 'Anusvāra Sandhi (m + consonant → ṃ)';
@@ -446,31 +646,138 @@ export function joinSandhi(word1Raw, word2Raw, targetScript = 'devanagari') {
       joined = s1 + s2;
       ruleName = 'Halanta + Vowel merge (m + vowel → m-vowel)';
       sutra = 'अच्-संयोगः';
-    } else if ((end1 === 't' || end1 === 'd') && (start2 === 'c' || start2 === 'C')) {
-      joined = stem1 + 'c' + s2;
-      ruleName = 'Ścutva Sandhi (t/d + c/ch → cc/cch)';
-      sutra = 'स्तोः श्चुना श्चुः (8.4.40)';
-    } else if ((end1 === 't' || end1 === 'd') && (start2 === 'j' || start2 === 'J')) {
-      joined = stem1 + 'j' + s2;
-      ruleName = 'Ścutva Sandhi (t/d + j/jh → jj/jjh)';
-      sutra = 'स्तोः श्चुना श्चुः (8.4.40)';
-    } else if ((end1 === 't' || end1 === 'd') && start2 === 'l') {
-      joined = stem1 + 'l' + s2;
-      ruleName = 'Torli Sandhi (t/d + l → ll)';
-      sutra = 'तोर्लि (8.4.60)';
-    } else if ((end1 === 't' || end1 === 'd') && start2 === 'S') {
-      joined = stem1 + 'cC' + rest2;
-      ruleName = 'Ścutva + Chatva (t/d + ś → cch)';
-      sutra = 'शश्छोऽटि (8.4.63)';
-    } else if ((end1 === 't' || end1 === 'd') && (start2 === 'n' || start2 === 'm')) {
-      joined = stem1 + 'n' + s2;
-      ruleName = 'Anunāsika Sandhi (t/d + n/m → nn/nm)';
-      sutra = 'यरोऽनुनासिकेऽनुनासिको वा (8.4.45)';
-    } else if (JASH_MAP[end1] && VOICED_OR_VOWEL.has(start2)) {
-      joined = stem1 + JASH_MAP[end1] + s2;
-      ruleName = `Jaśtva Sandhi (${fromSlp1(end1, 'iast')} + voiced/vowel → ${fromSlp1(JASH_MAP[end1], 'iast')})`;
-      sutra = 'झलां जशोऽन्ते (8.2.39)';
-    } else if (VOWELS_SLP.has(start2)) {
+    }
+    // C2. ङमुडागम (8.3.32): short vowel + ङ्/ण्/न् + vowel → doubled nasal
+    else if ((end1 === 'N' || end1 === 'R' || end1 === 'n') && VOWELS_SLP.has(start2)) {
+      if (SHORT_VOWELS.has(prev1)) {
+        joined = s1 + end1 + s2;
+        ruleName = 'Ṅamuḍāgama (short vowel + ṅ/ṇ/n + vowel → doubled nasal)';
+        sutra = 'ङमो ह्रस्वादचि ङमुण्नित्यम् (8.3.32)';
+      } else {
+        joined = s1 + s2;
+        ruleName = 'Halanta + Vowel merge';
+        sutra = 'अच्-संयोगः';
+      }
+    }
+    // C3. Padānta न् (n) + consonants
+    else if (end1 === 'n') {
+      const amFollows = !next2 || AM_PRATYAHARA.has(next2);
+      if (s1 !== 'praSAn' && amFollows && (start2 === 'c' || start2 === 'C')) {
+        joined = stem1 + 'MS' + s2;
+        altList.push({ slp: stem1 + '~S' + s2, label: 'with anunāsika (ँ) (8.3.2)' });
+        ruleName = 'Nakāra → Ru + Ścutva (n + c/ch → ṃś-c/ch)';
+        sutra = 'नश्छव्यप्रशान् (8.3.7) + स्तोः श्चुना श्चुः (8.4.40)';
+      } else if (s1 !== 'praSAn' && amFollows && (start2 === 'w' || start2 === 'W')) {
+        joined = stem1 + 'Mz' + s2;
+        altList.push({ slp: stem1 + '~z' + s2, label: 'with anunāsika (ँ) (8.3.2)' });
+        ruleName = 'Nakāra → Ru + Ṣṭutva (n + ṭ/ṭh → ṃṣ-ṭ/ṭh)';
+        sutra = 'नश्छव्यप्रशान् (8.3.7) + ष्टुना ष्टुः (8.4.41)';
+      } else if (s1 !== 'praSAn' && amFollows && (start2 === 't' || start2 === 'T')) {
+        joined = stem1 + 'Ms' + s2;
+        altList.push({ slp: stem1 + '~s' + s2, label: 'with anunāsika (ँ) (8.3.2)' });
+        ruleName = 'Nakāra → Ru + Sa (n + t/th → ṃs-t/th)';
+        sutra = 'नश्छव्यप्रशान् (8.3.7) + विसर्जनीयस्य सः (8.3.34)';
+      } else if (start2 === 'j' || start2 === 'J') {
+        joined = stem1 + 'Y' + s2;
+        ruleName = 'Ścutva Sandhi (n + j/jh → ñj/ñjh)';
+        sutra = 'स्तोः श्चुना श्चुः (8.4.40)';
+      } else if (start2 === 'q' || start2 === 'Q') {
+        joined = stem1 + 'R' + s2;
+        ruleName = 'Ṣṭutva Sandhi (n + ḍ/ḍh → ṇḍ/ṇḍh)';
+        sutra = 'ष्टुना ष्टुः (8.4.41)';
+      } else if (start2 === 'S') {
+        joined = stem1 + 'Y' + s2;
+        if (!next2 || AT_PRATYAHARA.has(next2)) {
+          altList.push({ slp: stem1 + 'YC' + rest2, label: 'with tuk + chatva (8.3.31 + 8.4.63)' });
+        }
+        ruleName = 'Ścutva Sandhi (n + ś → ñś / ñch)';
+        sutra = 'स्तोः श्चुना श्चुः (8.4.40) + शि तुक् (8.3.31)';
+      } else if (start2 === 'l') {
+        joined = stem1 + '~l' + s2;
+        altList.push({ slp: stem1 + 'Ml' + s2, label: 'anusvāra orthography (ंल्ल)' });
+        ruleName = 'Torli Sandhi (n + l → anunāsika ँल्ल)';
+        sutra = 'तोर्लि (8.4.60)';
+      }
+    }
+    // C4. Dental Stops (त् / थ् / द् / ध्) — Ścutva, Ṣṭutva, Torli, Chatva, Pūrvasavarṇa, Anunāsika, Cartva, Jaśtva
+    else if (end1 === 't' || end1 === 'T' || end1 === 'd' || end1 === 'D') {
+      if (start2 === 'c' || start2 === 'C') {
+        joined = stem1 + 'c' + s2;
+        ruleName = 'Ścutva Sandhi (t/d + c/ch → cc/cch)';
+        sutra = 'स्तोः श्चुना श्चुः (8.4.40)';
+      } else if (start2 === 'j' || start2 === 'J') {
+        joined = stem1 + 'j' + s2;
+        ruleName = 'Ścutva Sandhi (t/d + j/jh → jj/jjh)';
+        sutra = 'स्तोः श्चुना श्चुः (8.4.40)';
+      } else if (start2 === 'w' || start2 === 'W') {
+        joined = stem1 + 'w' + s2;
+        ruleName = 'Ṣṭutva Sandhi (t/d + ṭ/ṭh → ṭṭ/ṭṭh)';
+        sutra = 'ष्टुना ष्टुः (8.4.41)';
+      } else if (start2 === 'q' || start2 === 'Q') {
+        joined = stem1 + 'q' + s2;
+        ruleName = 'Ṣṭutva Sandhi (t/d + ḍ/ḍh → ḍḍ/ḍḍh)';
+        sutra = 'ष्टुना ष्टुः (8.4.41)';
+      } else if (start2 === 'l') {
+        joined = stem1 + 'l' + s2;
+        ruleName = 'Torli Sandhi (t/d + l → ll)';
+        sutra = 'तोर्लि (8.4.60)';
+      } else if (start2 === 'S') {
+        if (!next2 || AT_PRATYAHARA.has(next2)) {
+          joined = stem1 + 'cC' + rest2;
+          altList.push({ slp: stem1 + 'c' + s2, label: 'without chatva (8.4.40)' });
+          ruleName = 'Ścutva + Chatva (t/d + ś → cch)';
+          sutra = 'स्तोः श्चुना श्चुः (8.4.40) + शश्छोऽटि (8.4.63)';
+        } else {
+          joined = stem1 + 'c' + s2;
+          ruleName = 'Ścutva Sandhi (t/d + ś → cś)';
+          sutra = 'स्तोः श्चुना श्चुः (8.4.40)';
+        }
+      } else if (start2 === 'h') {
+        joined = stem1 + 'dD' + rest2;
+        altList.push({ slp: stem1 + 'd' + s2, label: 'without pūrvasavarṇa (8.2.39)' });
+        ruleName = 'Pūrvasavarṇa Sandhi (t/d + h → ddh)';
+        sutra = 'झलां जशोऽन्ते (8.2.39) + झयो होऽन्यतरस्याम् (8.4.62)';
+      } else if (NASAL_CONS.has(start2)) {
+        joined = stem1 + 'n' + s2;
+        altList.push({ slp: stem1 + 'd' + s2, label: 'without anunāsika (8.2.39)' });
+        ruleName = 'Anunāsika Sandhi (t/d + nasal → n + nasal)';
+        sutra = 'यरोऽनुनासिकेऽनुनासिको वा (8.4.45)';
+      } else if (VOICELESS_CONS.has(start2)) {
+        joined = stem1 + 't' + s2;
+        ruleName = 'Cartva Sandhi (t/d + voiceless consonant → t)';
+        sutra = 'खरि च (8.4.55)';
+      } else if (VOICED_OR_VOWEL.has(start2)) {
+        joined = stem1 + 'd' + s2;
+        ruleName = 'Jaśtva Sandhi (t/d + voiced/vowel → d)';
+        sutra = 'झलां जशोऽन्ते (8.2.39)';
+      }
+    }
+    // C5. Velar, Palatal (→ velar via 8.2.30), Retroflex, Labial Stops
+    else if (STOP_VARGA[end1]) {
+      const v = STOP_VARGA[end1];
+      const kutvaNote = v.isPalatal ? 'चोः कुः (8.2.30) + ' : '';
+      if (start2 === 'h') {
+        joined = stem1 + v.jash + v.jhash + rest2;
+        altList.push({ slp: stem1 + v.jash + s2, label: 'without pūrvasavarṇa (8.2.39)' });
+        ruleName = `Pūrvasavarṇa Sandhi (${fromSlp1(end1, 'iast')} + h → ${fromSlp1(v.jash + v.jhash, 'iast')})`;
+        sutra = `${kutvaNote}झलां जशोऽन्ते (8.2.39) + झयो होऽन्यतरस्याम् (8.4.62)`;
+      } else if (NASAL_CONS.has(start2)) {
+        joined = stem1 + v.nasal + s2;
+        altList.push({ slp: stem1 + v.jash + s2, label: 'without anunāsika (8.2.39)' });
+        ruleName = `Anunāsika Sandhi (${fromSlp1(end1, 'iast')} + nasal → ${fromSlp1(v.nasal, 'iast')})`;
+        sutra = `${kutvaNote}यरोऽनुनासिकेऽनुनासिको वा (8.4.45)`;
+      } else if (VOICELESS_CONS.has(start2)) {
+        joined = stem1 + v.car + s2;
+        ruleName = `Cartva Sandhi (${fromSlp1(end1, 'iast')} + voiceless → ${fromSlp1(v.car, 'iast')})`;
+        sutra = `${kutvaNote}खरि च (8.4.55)`;
+      } else if (VOICED_OR_VOWEL.has(start2)) {
+        joined = stem1 + v.jash + s2;
+        ruleName = `Jaśtva Sandhi (${fromSlp1(end1, 'iast')} + voiced/vowel → ${fromSlp1(v.jash, 'iast')})`;
+        sutra = `${kutvaNote}झलां जशोऽन्ते (8.2.39)`;
+      }
+    }
+    // C6. Any other consonant + Vowel
+    else if (VOWELS_SLP.has(start2)) {
       joined = s1 + s2;
       ruleName = 'Consonant + Vowel merge';
       sutra = '';
@@ -479,6 +786,14 @@ export function joinSandhi(word1Raw, word2Raw, targetScript = 'devanagari') {
 
   const pBefore = getWordProsody(`${s1} ${s2}`);
   const pAfter = getWordProsody(joined);
+  const alternates = altList.map(a => ({
+    slp: a.slp,
+    text: fromSlp1(a.slp, targetScript),
+    deva: fromSlp1(a.slp, 'devanagari'),
+    iast: fromSlp1(a.slp, 'iast'),
+    label: a.label,
+    prosody: getWordProsody(a.slp)
+  }));
 
   return {
     word1: fromSlp1(s1, targetScript),
@@ -489,6 +804,7 @@ export function joinSandhi(word1Raw, word2Raw, targetScript = 'devanagari') {
     joinedIast: fromSlp1(joined, 'iast'),
     ruleName,
     sutra,
+    alternates,
     beforeProsody: pBefore,
     afterProsody: pAfter
   };
