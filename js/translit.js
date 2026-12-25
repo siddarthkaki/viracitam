@@ -393,11 +393,43 @@ export function iastToSlp1(text) {
   return matchTokensToSlp1(text.normalize('NFC'), IAST_TOKENS, true);
 }
 
-export function phoneticToSlp1(text, scheme = 'itrans') {
+const NATURAL_NASAL_NEXT = {
+  k: 'N', K: 'N', g: 'N', G: 'N',
+  c: 'Y', C: 'Y', j: 'Y', J: 'Y',
+  w: 'R', W: 'R', q: 'R', Q: 'R',
+  S: 'M', z: 'M', s: 'M', h: 'M'
+};
+const SIBILANT_OR_H = new Set(['S', 'z', 's', 'h']);
+
+/**
+ * In natural/ITRANS phonetic typing, assimilate word-internal nasals before
+ * stops and sibilants (e.g. sanjaya -> सञ्जय, pancha -> पञ्च, shankara -> शङ्कर,
+ * simha -> सिंह, sanskRta -> संस्कृत). Skipped in strict Harvard-Kyoto mode.
+ */
+function assimilateNaturalNasals(slp) {
+  if (!slp || slp.length < 3) return slp;
+  let out = '';
+  for (let i = 0; i < slp.length; i++) {
+    const ch = slp[i];
+    const prev = i > 0 ? slp[i - 1] : '';
+    const next = i + 1 < slp.length ? slp[i + 1] : '';
+    if (ch === 'n' && VOWELS_SLP.has(prev) && NATURAL_NASAL_NEXT[next]) {
+      out += NATURAL_NASAL_NEXT[next];
+    } else if (ch === 'm' && VOWELS_SLP.has(prev) && SIBILANT_OR_H.has(next)) {
+      out += 'M';
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
+
+export function phoneticToSlp1(text, scheme = 'itrans', { assimilate = true } = {}) {
   if (scheme === 'hk') {
     return matchTokensToSlp1(text, HK_TOKENS, false);
   }
-  return matchTokensToSlp1(text, PHONETIC_TOKENS, false);
+  const raw = matchTokensToSlp1(text, PHONETIC_TOKENS, false);
+  return assimilate ? assimilateNaturalNasals(raw) : raw;
 }
 
 /**
@@ -626,6 +658,22 @@ export function getPhoneticCandidates(asciiWord, targetScript = 'devanagari', sc
       label: scheme === 'hk' ? 'HK' : 'Direct',
       isHint: false
     });
+  }
+
+  // In ITRANS/Natural mode, if nasal assimilation changed the spelling, also keep the literal form selectable
+  if (scheme === 'itrans') {
+    const literalSlp = phoneticToSlp1(asciiWord, 'itrans', { assimilate: false });
+    if (literalSlp !== directSlp) {
+      const literalOut = fromSlp1(literalSlp, targetScript);
+      if (!results.some(r => r.text === literalOut)) {
+        results.push({
+          slp: literalSlp,
+          text: literalOut,
+          label: 'Literal',
+          isHint: false
+        });
+      }
+    }
   }
 
   return results;
