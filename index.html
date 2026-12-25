@@ -71,7 +71,7 @@
       <button id="btn-save-file" class="btn btn-primary" title="Save composition progress to file (.viracitam.json)">
         <span>💾</span> Save File
       </button>
-      <button id="btn-export" class="btn btn-outline" title="Export formatted shlokas with scansion">
+      <button id="btn-export" class="btn btn-outline" title="Export formatted padyas and bhajans with scansion">
         <span>⤓</span> Export
       </button>
       <button id="btn-tour-topbar" class="btn btn-ghost" title="Replay the interactive quick tour">
@@ -89,7 +89,7 @@
         <input id="comp-title" class="comp-title-input" type="text" placeholder="Composition Title" aria-label="Composition Title" />
         <input id="comp-author" class="comp-author-input" type="text" placeholder="Composer / Author" aria-label="Composer or Author" />
         <div class="comp-mode-switch" role="tablist" aria-label="Stanza Composition Mode">
-          <button id="btn-mode-chandas" class="comp-mode-btn active" data-comp-mode="chandas" title="Compose a metered śloka, stotra, or verse in Chandas">श्लोकः Śloka</button>
+          <button id="btn-mode-chandas" class="comp-mode-btn active" data-comp-mode="chandas" title="Compose a metered verse (padyam, śloka, stotra, or vṛtta) in Chandas">पद्यम् Padyam</button>
           <button id="btn-mode-bhajan" class="comp-mode-btn" data-comp-mode="bhajan" title="Compose lyrics to an existing bhajan tune / tāla">भजनम् Bhajan</button>
         </div>
       </div>
@@ -215,7 +215,7 @@
       <div class="stanza-tabs-bar">
         <div id="stanza-tabs" class="stanza-tabs" role="tablist"></div>
         <div class="stanza-tab-actions">
-          <button id="btn-add-stanza" class="btn btn-sm btn-ghost">＋ Add Śloka</button>
+          <button id="btn-add-stanza" class="btn btn-sm btn-ghost">＋ Add Padyam</button>
           <button id="btn-dup-stanza" class="btn btn-sm btn-ghost" title="Duplicate current stanza">⧉ Duplicate</button>
           <button id="btn-del-stanza" class="btn btn-sm btn-ghost danger-text" title="Delete current stanza">✕</button>
         </div>
@@ -228,7 +228,7 @@
       <div class="stanza-footer-grid">
         <div class="notes-card">
           <label for="stanza-meaning" class="card-label"><abbr class="term-tip" title="Bhāvārtha (भावार्थः): inner meaning, purport, or translation of the verse">Bhāvārtha</abbr> / Translation &amp; Notes</label>
-          <textarea id="stanza-meaning" class="notes-textarea" rows="3" placeholder="Record the meaning, rasa, wordplay, or translation of this śloka…"></textarea>
+          <textarea id="stanza-meaning" class="notes-textarea" rows="3" placeholder="Record the meaning, rasa, wordplay, or translation of this verse…"></textarea>
         </div>
 
         <div class="multiscript-card">
@@ -540,7 +540,7 @@
         <h3 class="modal-section-title">Your Saved Compositions (Browser Storage)</h3>
         <div id="saved-drafts-list" class="library-list"></div>
 
-        <h3 class="modal-section-title">Classic Sample Ślokas (Click to Open)</h3>
+        <h3 class="modal-section-title">Classic Sample Padyas &amp; Bhajans (Click to Open)</h3>
         <div id="sample-comps-list" class="library-list"></div>
       </div>
     </div>

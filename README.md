@@ -2,7 +2,7 @@
 
 **Live App:** [viracitam.siddarthkaki.com](https://viracitam.siddarthkaki.com/)
 
-**Viracitam** is a **100% client-side, zero-dependency, MIT-licensed** Sanskrit & Telugu-Sanskrit śloka and bhajan composition studio with real-time **Chandas (prosody) verification** (**Śloka Mode**), an interactive **Guru-Laghu template**, **Bhajan Mode** with reference-aligned singability & Tāla pulse, a meter-aware **Lexicon** (**24-Varga Amarakośa nouns** + **Kriyāpadāni poetic verbs**), interactive **Grammar tools** (**Vibhakti declension table** + **Pāṇinian Sandhi joiner**), multi-script writing (**Devanagari**, **IAST**, **Telugu Lipi**, and **English phonetic → Devanagari / IAST / Telugu**), and full file save/reload support.
+**Viracitam** is a **100% client-side, zero-dependency, MIT-licensed** Sanskrit & Telugu-Sanskrit padyam and bhajan composition studio with real-time **Chandas (prosody) verification** (**Padyam Mode**), an interactive **Guru-Laghu template**, **Bhajan Mode** with reference-aligned singability & Tāla pulse, a meter-aware **Lexicon** (**24-Varga Amarakośa nouns** + **Kriyāpadāni poetic verbs**), interactive **Grammar tools** (**Vibhakti declension table** + **Pāṇinian Sandhi joiner**), selectable target script (**Devanagari**, **IAST**, or **Telugu Lipi** with optional English phonetic input), self-hosted fonts (zero external network requests), and full local file save/reload support.
 
 ## Quick Start (Local)
 
@@ -15,7 +15,7 @@ Then open **http://127.0.0.1:8080** in your browser.
 
 ## Features
 
-- **Chandas Selector & Advisor (30+ Meters + Custom Builder)**
+- **Chandas Selector & Advisor — Padyam Mode (30+ Meters + Custom Builder)**
   - Covers *Itihāsa–Purāṇa* meters (*Anuṣṭubh* with *Pathyā* & *Vipulā* rules, *Triṣṭubh*, *Jagatī*), *Samavṛttas* (*Indravajrā*, *Upendravajrā*, *Upajāti*, *Vaṁśastha*, *Bhujaṅgaprayāta*, *Drutavilambita*, *Toṭaka*, *Vasantatilakā*, *Mālinī*, *Pañcacāmara*, *Śikhariṇī*, *Mandākrāntā*, *Pṛthvī*, *Hariṇī*, *Śārdūlavikrīḍita*, *Sragdharā*, etc.), *Ardhasamavṛttas* (*Puṣpitāgrā*, *Viyoginī*, *Aparavaktra*), *Mātrāvṛttas* (*Āryā*, *Gīti*), and classic *Telugu-Sanskrit Vṛttas* (*Utpalamālā*, *Campakamālā*, *Mattebhavikrīḍita*).
   - Displays classical Chandas family (*Jāti*) tags (e.g. `Triṣṭubh • 11 syl`, `Jagatī • 12 syl`, `Atyaṣṭi • 17 syl`), plain-English category descriptions, Mood / Rasa filtering (based on Kṣemendra’s *Suvṛttatilaka*), meter auto-detection, and a custom Guru-Laghu / gaṇa template builder.
 - **Live Guru-Laghu Scansion & Verification**
@@ -32,8 +32,10 @@ Then open **http://127.0.0.1:8080** in your browser.
   - **Sandhi Joiner:** Joins any two Sanskrit words across Svara, Visarga, and Vyañjana sandhi rules, displaying the Pāṇini sūtra, before/after syllable & mātrā comparison, click-to-insert, and a quick Sandhi reference sheet.
 - **Guide, Glossary & Classical Sources (`परिचयः Guide`)**
   - Searchable glossary of Sanskrit prosody, grammar, and bhajan terms (also accessible via inline tooltips and the `?` button), phonetic typing cheat sheet, Guru–Laghu rules, Trika Gaṇas, Chandas & Rasa pairings, and classical source references.
-- **Multi-Script Local Engine (Offline-Ready)**
-  - Write directly in **Devanagari**, **IAST**, or **Telugu Lipi**, or compose phonetically (**En → देवनागरी**, **En → IAST**, **En → తెలుగు**) using ITRANS/Natural or Harvard-Kyoto schemes, with natural Telugu *sunna* (`ం`) orthography and instant synchronized multi-script preview.
+- **Selectable Target Script & Local Transliteration (Zero External Requests)**
+  - Choose **Devanagari**, **IAST**, or **Telugu Lipi** as your active target script across banners, meters, tunes, lexicon, grammar, and loaded examples, with toggleable **En Phonetic** typing (ITRANS/Natural or Harvard-Kyoto), natural Telugu *sunna* (`ం`) orthography, synchronized multi-script preview, and self-hosted SIL OFL 1.1 fonts.
+- **Responsive Mobile GUI & Interactive First-Time Tour**
+  - Dedicated mobile app-shell layout (`<= 900px`) with compact header, action drawer, and fixed-height 6-tab bottom navigation bar, plus a 5-step guided tour replayable anytime via **`? Tour`**.
 - **Save Progress, Reload Files & Export**
   - Save multi-section compositions to `.viracitam.json` files (`Save File` / `Ctrl+S`), reload via `Open File` or drag-and-drop, auto-save drafts in browser storage, and export formatted `.md` / `.txt` with multi-script text and scansion.
 

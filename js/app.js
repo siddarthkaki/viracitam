@@ -65,9 +65,9 @@ const TUTORIAL_STEPS = [
     pos: 'center',
     lightBackdrop: false,
     body: `
-      <p>Your local, browser-based <strong>Sahityam Composition Studio</strong> for crafting Sanskrit &amp; Telugu-Sanskrit ślokas and devotional bhajans — everything runs locally in your browser and <strong>no data is stored in the cloud</strong>.</p>
+      <p>Your local, browser-based <strong>Sahityam Composition Studio</strong> for crafting Sanskrit &amp; Telugu-Sanskrit padyas (metered verses) and devotional bhajans — everything runs locally in your browser and <strong>no data is stored in the cloud</strong>.</p>
       <ul>
-        <li><strong>श्लोकः Śloka Mode:</strong> Live Guru–Laghu scansion against 30+ meters.</li>
+        <li><strong>पद्यम् Padyam Mode:</strong> Live Guru–Laghu scansion against 30+ meters (ślokas, stotras, and vṛttas).</li>
         <li><strong>भजनम् Bhajan Mode:</strong> Write lyrics aligned to existing bhajan melodies with a Tāla beat pulse.</li>
       </ul>
       <p>Let’s take a quick 5-step look around — or click <strong>Skip</strong> and reopen it anytime via the <strong>? Tour</strong> button.</p>
@@ -114,7 +114,7 @@ const TUTORIAL_STEPS = [
     highlightSelector: '.sidebar-pane',
     body: `
       <p>Open <strong>व्याकरणम् Grammar</strong> to decline any noun across all <strong>Vibhaktis</strong> (with meter-matching cells highlighted in green) or join words with the <strong>Sandhi</strong> tool.</p>
-      <p>Drafts auto-save locally in your browser (nothing is stored in the cloud). Use <strong>Save File</strong> (<kbd>Ctrl+S</kbd>) to download <code>.viracitam.json</code> backups, or click <strong>Browse Samples</strong> to explore classic ślokas &amp; bhajans.</p>
+      <p>Drafts auto-save locally in your browser (nothing is stored in the cloud). Use <strong>Save File</strong> (<kbd>Ctrl+S</kbd>) to download <code>.viracitam.json</code> backups, or click <strong>Browse Samples</strong> to explore classic padyas &amp; bhajans.</p>
     `
   }
 ];
@@ -127,6 +127,7 @@ const SCRIPT_MARKS = {
 };
 
 const GLOSSARY_TERMS = [
+  { term: 'Padyam', deva: 'पद्यम्', def: 'Metered poetic verse governed by Chandas (prosody) — encompasses Anuṣṭubh ślokas, stotras, classical Sanskrit vṛttas, and Telugu padyas.' },
   { term: 'Chandas', deva: 'छन्दः', def: 'Poetic meter — the rhythmic pattern of heavy (Guru) and light (Laghu) syllables or beats (mātrās) that governs a verse.' },
   { term: 'Samavṛtta', deva: 'समवृत्तम्', def: 'An "equal meter" where all 4 lines (pādas) follow the exact same Guru–Laghu pattern (e.g. Indravajrā, Vasantatilakā, Śārdūlavikrīḍita).' },
   { term: 'Ardhasamavṛtta', deva: 'अर्धसमवृत्तम्', def: 'A "half-equal meter" where odd lines (1 & 3) share one pattern and even lines (2 & 4) share a different pattern (e.g. Puṣpitāgrā, Viyoginī).' },
@@ -555,7 +556,7 @@ function setStanzaCompositionMode(mode) {
     showToast(`Switched to Bhajan Mode (${getActiveTune().name})`);
   } else {
     switchSidebarTab('chandas', { revealOnMobile: false });
-    showToast(`Switched to Śloka Mode (${getActiveChandas().name})`);
+    showToast(`Switched to Padyam Mode (${getActiveChandas().name})`);
   }
 
   renderStanzaTabs();
@@ -962,7 +963,7 @@ function renderStanzaTabs() {
   const container = $('stanza-tabs');
   container.innerHTML = comp.stanzas.map((st, idx) => {
     let status = 'empty';
-    let label = `Śloka ${idx + 1}`;
+    let label = `Padyam ${idx + 1}`;
     if (st.mode === 'bhajan') {
       const an = verifyBhajanStanza(st.bhajanLines, { flexMode: st.bhajanFlexMode });
       status = an.overallStatus;
@@ -2316,7 +2317,7 @@ function generateExportText() {
     const ver = verifyStanza(st.padas, ch, { allowPadanta: state.allowPadanta });
     const rawLines = st.padas.filter(p => p.trim());
 
-    lines.push(`## Śloka ${i + 1} — ${ch.name} (${ch.deva})`);
+    lines.push(`## Padyam ${i + 1} — ${ch.name} (${ch.deva})`);
     lines.push('');
 
     if (incDeva && rawLines.length) {
