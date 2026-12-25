@@ -2476,17 +2476,17 @@ kbd {
     grid-template-columns: repeat(6, 1fr);
     align-items: center;
     position: relative;
-    flex: 0 0 auto;
+    flex: 0 0 54px;
     width: 100%;
-    height: calc(56px + env(safe-area-inset-bottom, 0px));
-    min-height: 56px;
-    max-height: calc(56px + env(safe-area-inset-bottom, 0px));
+    height: 54px;
+    min-height: 54px;
+    max-height: 54px;
     overflow: hidden;
     z-index: 50;
     background: var(--bg-surface);
     border-top: 1px solid var(--border-strong);
     box-shadow: 0 -2px 10px rgba(35, 28, 21, 0.08);
-    padding: 4px 2px calc(4px + env(safe-area-inset-bottom, 0px));
+    padding: 4px 2px;
   }
   .mob-nav-btn {
     border: none;
