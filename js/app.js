@@ -2518,6 +2518,52 @@ function bindEvents() {
     persistDraftsToStorage();
     showToast(curMode === 'bhajan' ? 'Started a new blank Bhajan' : 'Started a new blank composition');
   });
+  $('btn-clear').addEventListener('click', () => {
+    $('clear-all-drafts').checked = false;
+    openModal('clear-modal');
+  });
+  $('btn-confirm-clear').addEventListener('click', () => {
+    const wipeAll = $('clear-all-drafts').checked;
+    const curMode = isBhajanMode() ? 'bhajan' : 'chandas';
+    const curChandasId = wipeAll ? 'anustubh' : getActiveChandas().id;
+    const curTuneId = wipeAll ? 'acyutam-keshavam' : getActiveTune().id;
+
+    clearTimeout(state.saveTimer);
+    if (wipeAll) {
+      state.drafts = [];
+      try {
+        localStorage.removeItem(STORAGE_DRAFTS_KEY);
+        localStorage.removeItem(STORAGE_ACTIVE_KEY);
+      } catch (_) {
+        // Ignore storage errors
+      }
+      setActiveComposition(createBlankComposition({ mode: 'chandas', chandasId: 'anustubh' }));
+      $('autosave-status').textContent = 'New draft';
+      closeModal('clear-modal');
+      showToast('Cleared composition and all auto-saved drafts');
+      return;
+    }
+
+    const oldId = state.composition?.id;
+    const fresh = createBlankComposition({
+      mode: curMode,
+      chandasId: curChandasId,
+      bhajanTuneId: curTuneId
+    });
+    if (oldId) {
+      state.drafts = state.drafts.filter(d => d.id !== oldId);
+      try {
+        localStorage.setItem(STORAGE_DRAFTS_KEY, JSON.stringify(state.drafts));
+        localStorage.removeItem(STORAGE_ACTIVE_KEY);
+      } catch (_) {
+        // Ignore storage errors
+      }
+    }
+    setActiveComposition(fresh);
+    $('autosave-status').textContent = 'Cleared';
+    closeModal('clear-modal');
+    showToast('Cleared current composition');
+  });
   $('btn-save-file').addEventListener('click', saveCompositionToFile);
   $('file-open-input').addEventListener('change', (e) => {
     const file = e.target.files?.[0];
@@ -2560,10 +2606,19 @@ function bindEvents() {
       saveCompositionToFile();
       return;
     }
-    if (state.tourOpen) {
-      if (e.key === 'Escape') {
+    if (e.key === 'Escape') {
+      if (state.tourOpen) {
         closeTutorial();
-      } else if (e.key === 'ArrowRight') {
+        return;
+      }
+      ['clear-modal', 'library-modal', 'export-modal'].forEach(id => {
+        const m = $(id);
+        if (m && !m.classList.contains('hidden')) closeModal(id);
+      });
+      return;
+    }
+    if (state.tourOpen) {
+      if (e.key === 'ArrowRight') {
         if (state.tourIndex < TUTORIAL_STEPS.length - 1) {
           state.tourIndex++;
           renderTutorialStep();

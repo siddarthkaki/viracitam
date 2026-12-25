@@ -64,6 +64,9 @@
       <button id="btn-new" class="btn btn-ghost" title="Start a new composition">
         <span>＋</span> New
       </button>
+      <button id="btn-clear" class="btn btn-ghost danger-text" title="Clear and reset the current composition">
+        <span>↺</span> Clear
+      </button>
       <label class="btn btn-ghost file-label" title="Load a saved .viracitam.json file">
         <span>📂</span> Open File
         <input id="file-open-input" type="file" accept=".json,.viracitam.json,application/json" hidden />
@@ -559,6 +562,30 @@
           <button id="btn-copy-export" class="btn btn-outline">Copy Text</button>
           <button id="btn-download-md" class="btn btn-primary">Download .md</button>
           <button id="btn-download-txt" class="btn btn-outline">Download .txt</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Clear / Reset Confirmation Modal -->
+  <div id="clear-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="clear-modal-title">
+    <div class="modal-backdrop" data-close="clear-modal"></div>
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h2 id="clear-modal-title">↺ Clear &amp; Reset?</h2>
+        <button class="modal-close" data-close="clear-modal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="clear-modal-desc">
+          This will clear the title, author, lyrics, and notes in your current composition. Any <code>.viracitam.json</code> files saved on your computer are unaffected.
+        </p>
+        <label class="clear-all-option">
+          <input type="checkbox" id="clear-all-drafts" />
+          <span>Also delete all auto-saved drafts from browser storage</span>
+        </label>
+        <div class="modal-footer-actions">
+          <button type="button" class="btn btn-outline" data-close="clear-modal">Cancel</button>
+          <button type="button" id="btn-confirm-clear" class="btn btn-danger">Clear &amp; Reset</button>
         </div>
       </div>
     </div>
