@@ -535,9 +535,9 @@ function openSampleComposition(sample) {
     stanzas: sample.stanzas.map(s => normalizeStanza({ ...s, id: uid('st') }))
   };
 
-  if (sample.script === 'iast') setTargetScript('iast', { persist: false });
-  else if (sample.script === 'telugu') setTargetScript('telugu', { persist: false });
-  else setTargetScript('devanagari', { persist: false });
+  if (sample.script === 'iast') setTargetScript('iast', { persist: false, convertContent: false });
+  else if (sample.script === 'telugu') setTargetScript('telugu', { persist: false, convertContent: false });
+  else setTargetScript('devanagari', { persist: false, convertContent: false });
 
   setActiveComposition(copy);
   persistDraftsToStorage();
@@ -643,8 +643,64 @@ function updateScriptUiState() {
   updatePhoneticBarFromActiveInput();
 }
 
-function setTargetScript(script, { persist = true } = {}) {
+function convertLineTextToScript(line, prevScript, targetScript) {
+  if (!line || !line.trim()) return line;
+  const scheme = state.phoneticScheme === 'hk' ? 'hk' : 'itrans';
+  return line.replace(/\S+/g, (token) => {
+    const detected = detectScript(token);
+    if (detected === targetScript) return token;
+    let src = detected;
+    if (detected === 'phonetic') {
+      if (prevScript === 'iast') {
+        src = 'iast';
+      } else if (targetScript === 'iast' && !isPhoneticMode()) {
+        return token;
+      } else {
+        src = scheme;
+      }
+    }
+    return localTransliterate(token, src, targetScript);
+  });
+}
+
+function convertCompositionSahityamToScript(prevScript, targetScript) {
+  if (!state.composition?.stanzas) return false;
+  let changed = false;
+
+  for (const st of state.composition.stanzas) {
+    if (st.mode === 'bhajan' && Array.isArray(st.bhajanLines)) {
+      for (const item of st.bhajanLines) {
+        if (!item?.lyric || !item.lyric.trim()) continue;
+        const next = convertLineTextToScript(item.lyric, prevScript, targetScript);
+        if (next !== item.lyric) {
+          item.lyric = next;
+          changed = true;
+        }
+      }
+    } else if (Array.isArray(st.padas)) {
+      st.padas = st.padas.map((line) => {
+        if (!line || !line.trim()) return line;
+        const next = convertLineTextToScript(line, prevScript, targetScript);
+        if (next !== line) changed = true;
+        return next;
+      });
+    }
+  }
+
+  if (changed) {
+    const active = getActiveStanza();
+    if (active && active.mode !== 'bhajan') {
+      document.querySelectorAll('.pada-input').forEach((inp, idx) => {
+        inp.value = active.padas[idx] || '';
+      });
+    }
+  }
+  return changed;
+}
+
+function setTargetScript(script, { persist = true, convertContent = true } = {}) {
   if (!['devanagari', 'iast', 'telugu'].includes(script)) return;
+  const prevScript = state.targetScript || 'devanagari';
   state.targetScript = script;
   if (persist) {
     try {
@@ -653,7 +709,13 @@ function setTargetScript(script, { persist = true } = {}) {
       // Ignore storage errors
     }
   }
+  const converted = (convertContent && prevScript !== script)
+    ? convertCompositionSahityamToScript(prevScript, script)
+    : false;
   updateScriptUiState();
+  if (converted) {
+    scheduleAutoSave();
+  }
 }
 
 function setPhoneticEnabled(enabled) {
@@ -3107,7 +3169,7 @@ async function init() {
   } catch (_) {
     // Ignore storage errors
   }
-  setTargetScript(savedScript, { persist: false });
+  setTargetScript(savedScript, { persist: false, convertContent: false });
 
   // Load complete 3-Kāṇḍa Amarakośa JSON dataset locally
   const koshaStats = await loadFullAmarakosha();
