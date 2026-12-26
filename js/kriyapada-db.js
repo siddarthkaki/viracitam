@@ -1,9 +1,8 @@
 /**
  * Viracitam — Kriyāpadāni (क्रियापदानि): Classical Poetic Verbs & Dhātupāṭha Reference
  *
- * Derived from Pāṇini's Dhātupāṭha (c. 5th–4th c. BCE, Public Domain) and
- * Bhaṭṭamalla's Ākhyātacandrikā (c. 12th c. CE, Public Domain).
- * Original compilation & English glosses authored for Viracitam under the MIT License.
+ * Derived from Pāṇini's Dhātupāṭha and Bhaṭṭamalla's Ākhyātacandrikā (Public Domain).
+ * Copyright (C) 2026 Siddarth Kaki — Licensed under GNU GPL v3.0.
  */
 
 import { fromSlp1, toSlp1 } from './translit.js';

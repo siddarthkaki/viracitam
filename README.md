@@ -2,7 +2,7 @@
 
 **Live App:** [viracitam.siddarthkaki.com](https://viracitam.siddarthkaki.com/)
 
-**Viracitam** is a **100% client-side, zero-dependency, MIT-licensed** Sanskrit & Telugu-Sanskrit padyam and bhajan composition studio with real-time **Chandas (prosody) verification** (**Padyam Mode**), an interactive **Guru-Laghu template**, **Bhajan Mode** with reference-aligned singability & Tāla pulse, a meter-aware **Lexicon** (**24-Varga Amarakośa nouns** + **Kriyāpadāni poetic verbs**), interactive **Grammar tools** (**Vibhakti declension table** + **Pāṇinian Sandhi joiner**), selectable target script (**Devanagari**, **IAST**, or **Telugu Lipi** with optional English phonetic input), self-hosted fonts (zero external network requests), and full local file save/reload support.
+**Viracitam** is a **100% browser-local, zero-build, GPL-3.0-licensed** Sanskrit & Telugu-Sanskrit padyam and bhajan composition studio with real-time **Chandas (prosody) verification** (**Padyam Mode**), an interactive **Guru-Laghu template**, **Bhajan Mode** with reference-aligned singability & Tāla pulse, a meter-aware **Lexicon** (the complete **11,562-word Amarakośa** across all 24 lexical Vargas + **Kriyāpadāni poetic verbs**), interactive **Grammar tools** (**Pāṇinian Vibhakti declensions** via local WebAssembly + **Pāṇinian Sandhi joiner**), selectable target script (**Devanagari**, **IAST**, or **Telugu Lipi** with optional English phonetic input), light/dark themes, self-hosted fonts (zero external network requests), and full local file save/reload support.
 
 ## Quick Start (Local)
 
@@ -24,7 +24,7 @@ Then open **http://127.0.0.1:8080** in your browser.
   - Compose new Sanskrit or Telugu devotional lyrics to non-chandas bhajan & kīrtana tunes (*Raghupati Rāghava* Nāmāvali, *Carnatic / Telugu Kīrtana*, *Nāmāvali Saṅkīrtana*, *Dāsarapada / Sankeertana*), or paste **any existing bhajan's lyrics** to extract a reusable custom tune template.
   - Aligns your new syllables directly beneath the original reference tune syllables, scores **mātrā & melodic singability**, supports editable sections (*Pallavi*, *Anupallavi*, *Caraṇam*) and arbitrary line counts, and includes a built-in **Web Audio Tāla Beat Pulse**.
 - **Meter-Aware Lexicon (`कोशः Lexicon` — Amarakośa Nouns & Kriyāpadāni Verbs)**
-  - **Amarakośa Nouns:** All 3 Kāṇḍas & 24 Vargas (2,000 words) with classic Amarakośa verses, English glosses, clickable headwords & synonyms, casual phonetic search (`shreshtham`, `kapi`, `monkey`, `king`, `ganesha`), and one-click `विभक्ति` jump to declensions.
+  - **Amarakośa Nouns:** Complete 3-Kāṇḍa, 24-lexical-Varga Amarakośa (**11,562 words**, **4,509 synsets**, **1,448 ślokas**, via University of Hyderabad’s *Samsaadhanii* dataset; excluding the 25th grammatical *Liṅgādisaṅgrahavarga* of gender rules) with classic Amarakośa verses, layered English glosses, clickable headwords & synonyms, casual phonetic search (`shreshtham`, `kapi`, `monkey`, `king`, `ganesha`), and one-click `विभक्ति` jump to declensions.
   - **Kriyāpadāni Verbs:** 15 poetic verb groups (~180 classical forms from *Dhātupāṭha* & *Ākhyātacandrikā*, e.g. `पातु`, `अवतु`, `नमामि`, `वन्दे`, `राजते`, `जयतु`) with dhātu root, lakāra, gloss, and Guru–Laghu marks.
   - Both nouns and verbs support one-click **"Fit Pāda"** Guru-Laghu filtering and click-to-insert into your active line.
 - **Interactive Grammar Tools (`व्याकरणम् Grammar` — Vibhakti & Sandhi)**
@@ -39,6 +39,8 @@ Then open **http://127.0.0.1:8080** in your browser.
 - **Save Progress, Reload Files & Export**
   - Save multi-section compositions to `.viracitam.json` files (`Save File` / `Ctrl+S`), reload via `Open File` or drag-and-drop, auto-save drafts in browser storage, and export formatted `.md` / `.txt` with multi-script text and scansion.
 
-## License & Credits
+## Copyright, License & Credits
 
-Released under the **MIT License** — see [LICENSE](LICENSE) and [CREDITS.md](CREDITS.md). Zero third-party copyleft or non-commercial data dependencies.
+Copyright © 2026 **Siddarth Kaki**.
+
+Released under the **GNU General Public License v3.0 (GPL-3.0)** — see [LICENSE](LICENSE) and [CREDITS.md](CREDITS.md) for full upstream attributions (including University of Hyderabad *Samsaadhanii*, Ambuda *vidyut-prakriya*, and SIL OFL 1.1 self-hosted fonts).
