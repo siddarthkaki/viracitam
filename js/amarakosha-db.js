@@ -2,20 +2,28 @@
  * Viracitam — Complete Amarakośa (Nāmaliṅgānuśāsanam) & Classical Sanskrit Kośa
  * Search & Meter-Aware Synonym Engine
  *
- * Loads the clean, Public-Domain-derived 3-Kāṇḍa, 24-Varga Amarakośa dataset
- * (data/viracitam-kosha.json, MIT License / Public Domain classical references).
+ * Loads the complete 3-Kāṇḍa, 24-lexical-Varga Amarakośa dataset compiled from
+ * University of Hyderabad Samsaadhanii (`samsaadhanii/scl`, GPL-2.0-or-later),
+ * distributed in Viracitam under GNU GPL v3.0 (data/viracitam-kosha.json).
  */
 
 import { fromSlp1, toSlp1 } from './translit.js';
 import { getWordProsody, normalizeMeterPattern } from './prosody.js';
 
 const GENDER_LABELS = {
-  m:   { deva: 'पुं',   abbr: 'm.' },
-  f:   { deva: 'स्त्री', abbr: 'f.' },
-  n:   { deva: 'नपुं',  abbr: 'n.' },
-  a:   { deva: 'त्रि',  abbr: 'adj.' },
-  ind: { deva: 'अव्य',  abbr: 'ind.' },
-  v:   { deva: 'क्रि',  abbr: 'verb' }
+  m:   { deva: 'पुं',      abbr: 'm.' },
+  f:   { deva: 'स्त्री',    abbr: 'f.' },
+  n:   { deva: 'नपुं',     abbr: 'n.' },
+  a:   { deva: 'त्रि',     abbr: 'adj.' },
+  ind: { deva: 'अव्य',     abbr: 'ind.' },
+  v:   { deva: 'क्रि',      abbr: 'verb' },
+  mn:  { deva: 'पुं-नपुं',  abbr: 'm./n.' },
+  mf:  { deva: 'पुं-स्त्री', abbr: 'm./f.' },
+  fn:  { deva: 'स्त्री-नपुं', abbr: 'f./n.' },
+  md:  { deva: 'पुं-द्वि',  abbr: 'm.du.' },
+  mp:  { deva: 'पुं-बहु',  abbr: 'm.pl.' },
+  fp:  { deva: 'स्त्री-बहु', abbr: 'f.pl.' },
+  ni:  { deva: 'नपुं-अव्य', abbr: 'n./ind.' }
 };
 
 function stripDiacritics(str) {
@@ -47,7 +55,7 @@ let vargaLookup = new Map();
 let fullEntries = [];
 
 /**
- * Load the complete compiled Amarakośa JSON dataset (all 3 Kāṇḍas, 24 Vargas).
+ * Load the complete compiled Amarakośa JSON dataset (all 3 Kāṇḍas, 24 lexical Vargas).
  */
 export async function loadFullAmarakosha() {
   if (corpusLoaded) return getAmarakoshaStats();
@@ -57,10 +65,11 @@ export async function loadFullAmarakosha() {
     const data = await res.json();
 
     corpusMeta = data.meta || { synsets: data.entries.length, words: 0 };
+    const slokaMap = data.slokas || {};
 
     vargaLookup = new Map();
     vargasList = [
-      { id: 'all', label: `All 24 Vargas (${corpusMeta.words.toLocaleString()} words)` },
+      { id: 'all', label: `All 24 Lexical Vargas (${corpusMeta.words.toLocaleString()} words)` },
       ...data.vargas.map(v => {
         const obj = {
           id: v.id,
@@ -163,7 +172,7 @@ export async function loadFullAmarakosha() {
         enLower,
         enFirst,
         te: e.te || '',
-        verse: e.vs || '',
+        verse: e.vs || slokaMap[e.sk || e.r] || '',
         words
       };
     });
@@ -231,7 +240,7 @@ function hydrateWordForDisplay(w, fit) {
 }
 
 /**
- * Search the entire Amarakośa (4,509 synsets / 11,559 words) by:
+ * Search the entire Amarakośa (4,509 synsets / 11,562 words across 24 lexical Vargas) by:
  *  - English meaning (e.g. "monkey", "lotus", "moon", "lion", "bear", "water")
  *  - Sanskrit word in Devanagari, IAST, Telugu, or plain ASCII (e.g. "kapi", "कपि", "కపి", "vanara", "markata")
  *  - Reference or Varga name (e.g. "2.5.3", "simhadi")

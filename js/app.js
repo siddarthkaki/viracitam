@@ -1,6 +1,7 @@
 /**
  * Viracitam (विरचितम्) — Main Composition Studio Controller
  * Supports both strict Chandas Prosody Mode and flexible Bhajan Tune Mode.
+ * Copyright (C) 2026 Siddarth Kaki — Licensed under GNU GPL v3.0.
  */
 
 import {
@@ -158,7 +159,7 @@ const GLOSSARY_TERMS = [
   { term: 'Daṇḍa (। / ॥)', deva: 'दण्डः', def: 'Traditional Sanskrit punctuation: single daṇḍa (।) ends a half-verse (after pāda 2), double daṇḍa (॥) ends a complete śloka (after pāda 4).' },
   { term: 'Bhāvārtha', deva: 'भावार्थः', def: 'The inner meaning, purport, or translation notes for your verse.' },
   { term: 'Rasa', deva: 'रसः', def: 'Poetic mood or aesthetic flavor (e.g. Śṛṅgāra love/beauty, Vīra heroism, Karuṇa pathos, Bhakti devotion, Śānta serenity).' },
-  { term: 'Amarakośa (Kāṇḍa / Varga)', deva: 'अमरकोशः', def: 'Classic Sanskrit thesaurus by Amarasiṁha organized into 3 books (Kāṇḍas) and 24 thematic chapters (Vargas) of synonyms.' },
+  { term: 'Amarakośa (Kāṇḍa / Varga)', deva: 'अमरकोशः', def: 'Classic Sanskrit thesaurus by Amarasiṁha organized into 3 books (Kāṇḍas) and 25 chapters (Vargas): 24 thematic lexical Vargas of synonyms plus the 25th grammatical Liṅgādisaṅgrahavarga of gender rules.' },
   { term: 'Kriyāpadāni & Dhātu', deva: 'क्रियापदानि / धातुः', def: 'Conjugated verbs (e.g. पातु, नमामि, राजते) derived from verbal roots (dhātus) in Pāṇini’s Dhātupāṭha and Bhaṭṭamalla’s Ākhyātacandrikā.' },
   { term: 'Vibhakti (Śabdarūpa)', deva: 'विभक्तिः', def: 'Grammatical case endings of a Sanskrit noun/pronoun across 8 cases (Prathamā–Sambodhana) and 3 numbers (singular, dual, plural).' },
   { term: 'Sandhi', deva: 'सन्धिः', def: 'Euphonic sound-blending where two words meet (Svara vowel, Visarga ः, or Vyañjana consonant sandhi) — often reducing syllable count to fit a meter.' },
