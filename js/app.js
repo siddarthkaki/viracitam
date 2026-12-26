@@ -66,6 +66,7 @@ const STORAGE_DRAFTS_KEY = 'viracitam.drafts.v1';
 const STORAGE_ACTIVE_KEY = 'viracitam.activeId.v1';
 const STORAGE_TUTORIAL_KEY = 'viracitam.tutorialSeen.v1';
 const STORAGE_SCRIPT_KEY = 'viracitam.targetScript.v1';
+const STORAGE_THEME_KEY = 'viracitam.theme.v1';
 
 const TUTORIAL_STEPS = [
   {
@@ -2962,6 +2963,14 @@ function bindEvents() {
     el.addEventListener('click', () => closeModal(el.dataset.close));
   });
 
+  // Theme toggle (light / dark)
+  $('btn-theme-toggle')?.addEventListener('click', () => {
+    const next = getActiveTheme() === 'dark' ? 'light' : 'dark';
+    applyTheme(next, { persist: true });
+    closeMobileHeaderMenu();
+    showToast(next === 'dark' ? 'Switched to dark mode' : 'Switched to light mode');
+  });
+
   // Guided tutorial controls
   $('btn-tour-topbar')?.addEventListener('click', () => openTutorial(0));
   $('btn-replay-tour')?.addEventListener('click', () => openTutorial(0));
@@ -3012,7 +3021,67 @@ function bindEvents() {
   });
 }
 
+function getActiveTheme() {
+  return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+}
+
+function syncThemeToggleButtons() {
+  const isDark = getActiveTheme() === 'dark';
+  const icon = isDark ? '☀' : '☾';
+  const label = isDark ? 'Light Mode' : 'Dark Mode';
+  const title = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+  const btn = $('btn-theme-toggle');
+  if (btn) {
+    btn.title = title;
+    btn.setAttribute('aria-label', title);
+  }
+  const iconEl = $('theme-toggle-icon');
+  if (iconEl) iconEl.textContent = icon;
+  const labelEl = $('theme-toggle-label');
+  if (labelEl) labelEl.textContent = label;
+}
+
+function applyTheme(theme, { persist = true } = {}) {
+  const normalized = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', normalized);
+  if (persist) {
+    try {
+      localStorage.setItem(STORAGE_THEME_KEY, normalized);
+    } catch (_) {
+      // Ignore storage errors
+    }
+  }
+  syncThemeToggleButtons();
+}
+
+function initTheme() {
+  let saved = null;
+  try {
+    saved = localStorage.getItem(STORAGE_THEME_KEY);
+  } catch (_) {
+    saved = null;
+  }
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+  if (saved === 'dark' || saved === 'light') {
+    applyTheme(saved, { persist: false });
+  } else {
+    applyTheme(prefersDark && prefersDark.matches ? 'dark' : 'light', { persist: false });
+  }
+  if (prefersDark && prefersDark.addEventListener) {
+    prefersDark.addEventListener('change', (e) => {
+      try {
+        if (!localStorage.getItem(STORAGE_THEME_KEY)) {
+          applyTheme(e.matches ? 'dark' : 'light', { persist: false });
+        }
+      } catch (_) {
+        // Ignore storage errors
+      }
+    });
+  }
+}
+
 async function init() {
+  initTheme();
   initQuickChars();
   initChandasFilters();
   initTalaSelects();
